@@ -16,14 +16,14 @@ class Dockerfile extends FileAbstract
     public function loadFileContent(): static
     {
         if ($this->isFile()) {
-            $content = $this->loadFile();
-            if (stripos($content, Defaults::STARTUP_SCRIPT) !== false) {
+            $content = str_replace("\r\n", "\n", $this->loadFile());
+            if (stripos($content, Defaults::STARTUP_SCRIPT_MARKER) !== false) {
                 $this->startupScript = true;
             }
-            if (stripos($content, Defaults::ALLOW_USER_ENV) !== false) {
+            if (stripos($content, Defaults::ALLOW_USER_ENV_MARKER) !== false) {
                 $this->allowUserEnv = true;
             }
-            if (stripos($content, Defaults::NEED_RUN_SH) !== false) {
+            if (stripos($content, Defaults::NEED_RUN_SH_MARKER) !== false) {
                 $this->needRunSh = true;
             }
             if (preg_match('/^FROM\s+(.+)$/m', $content, $matches)) {
