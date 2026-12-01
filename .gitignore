@@ -6,3 +6,4 @@
 /test*
 !/tests/
 /.phpunit.cache
+/node_modules

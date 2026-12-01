@@ -19,6 +19,7 @@
 - PHPUnit 12, ausführen mit `D:\Tools\Entwicklung\php-8.3.37-Win32-vs16-x64\php.exe vendor/bin/phpunit`
 - `tests/Unit/` testet einzelne Klassen, `tests/Snapshot/` vergleicht erzeugte App-Dateien mit Referenzen in `tests/__snapshots__/`
 - Snapshots nach gewollten Änderungen am Generator neu schreiben: `UPDATE_SNAPSHOTS=1` setzen, Tests laufen lassen und den Diff in `tests/__snapshots__/` prüfen
+- Frontend-Tests (Node + jsdom) in `tests/js/`: `npm install`, dann `npm test`. Sie nutzen die PHP-Snapshots `*.webui.txt` als API-Antwort – nach Änderungen dort beide Suiten laufen lassen
 - Tests laufen offline: `tests/bootstrap.php` nutzt ein temporäres Datenverzeichnis, belegt den crane-Cache aus `tests/fixtures/crane/` vor und hängt einen `crane`-Stub in den `PATH`. Neue Test-Images dort in `tags.json`, `config.json` und `manifest.json` eintragen
 
 ## Umgebung
