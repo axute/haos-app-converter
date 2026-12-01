@@ -45,7 +45,7 @@
             <div><strong>Mounts:</strong> 
                 {% set mounts = [] %}
                 {% for m in (app.map ?: []) %}
-                    {% set mountStr = m.type|default(m.folder) ~ (m.path is not empty ? ':' ~ m.path : '') ~ ' (' ~ (m.readOnly ? 'RO' : 'RW') ~ ')' %}
+                    {% set mountStr = m.type|default(m.folder) ~ (m.path is not empty ? ':' ~ m.path : '') ~ ' (' ~ ((m.read_only ?? true) ? 'RO' : 'RW') ~ ')' %}
                     {% set mounts = mounts|merge([mountStr]) %}
                 {% endfor %}
                 {{ mounts is not empty ? mounts|join(', ') : '—' }}
