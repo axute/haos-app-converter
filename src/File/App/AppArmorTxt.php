@@ -119,8 +119,11 @@ class AppArmorTxt extends FileAbstract
         $rules[] = "  /data/** rwk,";
 
         if (!empty($config->map)) {
-            foreach ($config->map as $map) {
+            foreach ($config->getMapEntries() as $map) {
                 $type = $map['type'] ?? '';
+                if ($type === '') {
+                    continue;
+                }
                 $readOnly = $map['read_only'] ?? true;
                 $customPath = $map['path'] ?? null;
 

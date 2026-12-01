@@ -326,8 +326,8 @@ abstract class Config extends FileAbstract
     {
         $data = $this->jsonSerialize();
         if (isset($data['map'])) {
-            // Das Formular kennt "config" nicht mehr – als homeassistant_config mit Pfad /config anzeigen
-            $data['map'] = array_map(self::migrateMapEntry(...), $data['map']);
+            // Das Formular kennt weder die Kurzform noch "config" – als {type, read_only, path} anzeigen
+            $data['map'] = $this->getMapEntries();
         }
         $envVars = [];
         foreach ($this->environment ?? [] as $key => $value) {
@@ -466,7 +466,8 @@ abstract class Config extends FileAbstract
     {
         $this->map = null;
         foreach ($mapEntries as $map) {
-            $map = self::migrateMapEntry(['type' => $map['folder'] ?? $map['type']] + $map);
+            $map = is_string($map) ? self::normalizeMapEntry($map) : ['type' => $map['folder'] ?? $map['type'] ?? null] + $map;
+            $map = self::migrateMapEntry($map);
             $type = $map['type'];
             if (in_array($type, Defaults::MAPPINGS) === false) {
                 continue;
@@ -497,6 +498,34 @@ abstract class Config extends FileAbstract
             );
         }
         return $this;
+    }
+
+    /**
+     * Mappings der config.yaml einheitlich als {type, read_only[, path]} – Kurzform und "config" umgestellt.
+     *
+     * @return array<array{type: string, read_only: bool, path?: string}>
+     */
+    public function getMapEntries(): array
+    {
+        return array_map(
+            fn(array|string $map) => self::migrateMapEntry(self::normalizeMapEntry($map)),
+            array_values($this->map ?? [])
+        );
+    }
+
+    /**
+     * Alte Kurzform ("share:rw", "ssl") in {type, read_only} übersetzen; ohne Modus gilt der HA-Standard read-only.
+     */
+    public static function normalizeMapEntry(array|string $map): array
+    {
+        if (is_array($map)) {
+            return $map;
+        }
+        [$type, $mode] = array_pad(explode(':', trim($map), 2), 2, 'ro');
+        return [
+            Defaults::MAP_TYPE      => $type,
+            Defaults::MAP_READ_ONLY => $mode !== 'rw',
+        ];
     }
 
     /**
