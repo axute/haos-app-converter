@@ -44,8 +44,8 @@ class Crane implements Stringable
         if($this->isValid())
         {
             $this->getTags($force);
-            $this->getEntryPoint($force);
-            $this->getCmd($force);
+            $this->getEntryPoint(force: $force);
+            $this->getCmd(force: $force);
             $this->getPossibleUpdates($force);
         }
         return $this;
@@ -177,7 +177,8 @@ class Crane implements Stringable
             if (is_array($entrypoint)) {
                 $entrypoint = implode(' ', $entrypoint);
             }
-            $this->entrypoint = $entrypoint ?? $default;
+            // Nur den echten Wert merken – der Default gilt für diesen einen Aufruf
+            $this->entrypoint = $entrypoint;
             return $this->entrypoint ?? $default;
         } catch (Exception) {
             $this->entrypoint = null;

@@ -60,9 +60,11 @@ class CraneTest extends TestCase
 
         $plain = Crane::i('example/plain');
         $this->assertSame('/bin/sh', $plain->getCmd());
-        // Ist-Verhalten: load() ruft getEntryPoint($force) auf – false landet als $default und wird zu '',
-        // danach ist der Wert gesetzt und ein späterer Default greift nicht mehr
-        $this->assertSame('', $plain->getEntryPoint('fallback'));
+        // Image ohne Entrypoint: der Default des Aufrufers greift (früher übergab load() $force als Default → '')
+        $this->assertSame('fallback', $plain->getEntryPoint('fallback'));
+        $this->assertNull($plain->getEntryPoint());
+        $this->assertNull(Crane::i('unreachable/cmd:1.0.0')->getCmd());
+        $this->assertSame('fallback', Crane::i('unreachable/cmd:1.0.0')->getCmd('fallback'));
     }
 
     public function testReadsArchitectures(): void
