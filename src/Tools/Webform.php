@@ -78,13 +78,8 @@ class Webform
         if (array_key_exists($key, $this->data) === false) {
             return false;
         }
-        if (is_string($this->data[$key]) && $this->data[$key] !== '') {
-            return true;
-        }
-        if (is_array($this->data[$key]) && $this->data[$key] !== []) {
-            return true;
-        }
-        return !($this->data[$key] === null);
+        // Leer sind null, '' und [] – false, 0 und '0' sind echte Werte
+        return !in_array($this->data[$key], [null, '', []], true);
     }
 
     public function extractDockerImageTag(): ?string

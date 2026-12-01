@@ -63,17 +63,17 @@ class WebformTest extends TestCase
             'null'   => null,
             'false'  => false,
             'zero'   => 0,
+            'zeroString' => '0',
         ]);
 
-        // Ist-Verhalten: nur null bzw. ein fehlender Key gelten als leer –
-        // '' und [] fallen durch die String-/Array-Prüfung auf `!== null` durch
         $this->assertTrue($webform->isNotEmpty('string'));
-        $this->assertTrue($webform->isNotEmpty('empty'));
+        $this->assertFalse($webform->isNotEmpty('empty'));
         $this->assertTrue($webform->isNotEmpty('array'));
-        $this->assertTrue($webform->isNotEmpty('none'));
+        $this->assertFalse($webform->isNotEmpty('none'));
         $this->assertFalse($webform->isNotEmpty('null'));
         $this->assertTrue($webform->isNotEmpty('false'));
         $this->assertTrue($webform->isNotEmpty('zero'));
+        $this->assertTrue($webform->isNotEmpty('zeroString'));
         $this->assertFalse($webform->isNotEmpty('missing'));
     }
 
@@ -111,8 +111,8 @@ class WebformTest extends TestCase
             ->setIfNotEmpty($target, 'missing', 'default');
 
         $this->assertSame('form', $target->given);
-        // Ist-Verhalten: '' gilt als „nicht leer“ (siehe testIsNotEmpty) und wird übernommen
-        $this->assertSame('', $target->empty);
+        // '' im Formular ist leer → Default statt '' oder bisherigem Wert
+        $this->assertSame('default', $target->empty);
         // null im Formular: Key ist per __isset vorhanden → Default statt bisherigem Wert
         $this->assertSame('default', $target->null);
         $this->assertSame('existing', $target->kept);

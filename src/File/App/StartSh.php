@@ -43,7 +43,7 @@ class StartSh extends FileAbstract
 
     public function updateFromWebui(Webform $webform): static
     {
-        $webform->setIfNotEmpty($this, 'startup_script');
+        $webform->setIfNotEmpty($this, 'startup_script', '');
         return $this->saveFileContent();
     }
 
