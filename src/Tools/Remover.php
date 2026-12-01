@@ -19,6 +19,13 @@ class Remover
             throw new \RuntimeException("$appDir is not a directory");
         }
 
+        // Nur direkte Unterordner des Datenverzeichnisses dürfen gelöscht werden
+        $realAppDir = realpath($appDir);
+        $realDataDir = realpath(App::getDataDir());
+        if ($realAppDir === false || $realDataDir === false || dirname($realAppDir) !== $realDataDir) {
+            throw new \RuntimeException("Refusing to delete $appDir: not inside the data directory");
+        }
+
         // Verzeichnis rekursiv löschen
         self::recursiveRmdir($appDir);
     }

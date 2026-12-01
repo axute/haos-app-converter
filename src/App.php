@@ -24,10 +24,15 @@ use App\Tools\Archive\ZipFolder;
 use App\Tools\Webform;
 use Cocur\Slugify\Slugify;
 use Exception;
+use InvalidArgumentException;
 
 class App implements ArchiveAwareInterface
 {
     use ArchiveAwareTrait;
+
+    // Zeichen, die Home Assistant in App-Slugs erlaubt (z.B. "stirling-pdf", "IT-Tools")
+    public const string SLUG_PATTERN = '/^[A-Za-z0-9._-]+$/';
+
     public readonly Dockerfile $dockerfile;
     public readonly Config $config;
     public readonly MetadataJson $metadataJson;
@@ -43,6 +48,7 @@ class App implements ArchiveAwareInterface
 
     private function __construct(public string $slug, ?ArchiveInterface $archive = null)
     {
+        self::assertValidSlug($slug);
         if ($archive === null) {
             $archive = (new Repository())->getArchive();
         }
@@ -100,7 +106,20 @@ class App implements ArchiveAwareInterface
         return $dir;
     }
 
-    public static function detectOrCrate(array $data): ?App
+    public static function isValidSlug(string $slug): bool
+    {
+        // "." und ".." würden aus dem Datenverzeichnis herausführen
+        return $slug !== '.' && $slug !== '..' && preg_match(self::SLUG_PATTERN, $slug) === 1;
+    }
+
+    public static function assertValidSlug(string $slug): void
+    {
+        if (self::isValidSlug($slug) === false) {
+            throw new InvalidArgumentException("Invalid slug '$slug'");
+        }
+    }
+
+    public static function detectOrCreate(array $data): ?App
     {
         $slug = self::detectSlug($data);
         return $slug !== null ? self::get($slug) : null;

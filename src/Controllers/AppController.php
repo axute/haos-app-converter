@@ -98,7 +98,11 @@ class AppController extends ControllerAbstract
     {
         try {
             $data = json_decode((string)$request->getBody(), true);
-            $app = App::detectOrCrate($data)?->update($data)->save();
+            $app = is_array($data) ? App::detectOrCreate($data) : null;
+            if ($app === null) {
+                return self::errorMessage($response, 'Either slug or name is required');
+            }
+            $app->update($data)->save();
             return self::success($response, [
                 'status' => 'success',
                 'slug'   => $app->slug,
@@ -138,6 +142,9 @@ class AppController extends ControllerAbstract
 
         $filename = $uploadedFile->getClientFilename();
         $slug = pathinfo($filename, PATHINFO_FILENAME);
+        if (App::isValidSlug($slug) === false) {
+            return self::errorMessage($response, "Invalid app name '$slug': only letters, digits, '.', '_' and '-' are allowed");
+        }
 
         if (is_dir(App::getDataDir() . '/' . $slug)) {
             return self::errorMessage($response, "App with slug '$slug' already exists");

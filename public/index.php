@@ -1,5 +1,6 @@
 <?php
 
+use App\App;
 use App\Controllers\AppController;
 use App\Controllers\ConverterController;
 use App\Controllers\FragmentController;
@@ -48,6 +49,9 @@ $app->group('/fragments', function (RouteCollectorProxy $group) {
 $app->group('/apps', function (RouteCollectorProxy $group) {
     $group->get('/list',  AppController::list(...));
     $group->get('/{slug}/icon.png', function ($request, $response, string $slug) {
+        if (App::isValidSlug($slug) === false) {
+            return $response->withStatus(404);
+        }
         $dataDir = getenv('CONVERTER_DATA_DIR') ?: __DIR__ . '/../data';
         $iconFile = $dataDir . '/' . $slug . '/icon.png';
         if (file_exists($iconFile)) {
