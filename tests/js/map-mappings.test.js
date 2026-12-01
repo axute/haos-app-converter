@@ -14,6 +14,14 @@ const snapshotsDir = new URL('../__snapshots__/', import.meta.url);
 const apiResponses = {
     '/apps/ingress_app': JSON.parse(readFileSync(new URL('generate/ingress.webui.txt', snapshotsDir), 'utf8')),
     '/apps/dockhand': JSON.parse(readFileSync(new URL('existing/dockhand.webui.txt', snapshotsDir), 'utf8')),
+    // Typnamen seit Supervisor 2026.07.1 – Antwortformat wie Config::getForWebUi()
+    '/apps/new_names': {
+        map: [
+            { type: 'app_config', read_only: false },
+            { type: 'local_apps', read_only: true },
+            { type: 'all_app_configs', read_only: true, path: '/configs' },
+        ],
+    },
 };
 
 let form;
@@ -49,6 +57,14 @@ test('read-only mappings stay read-only when an app is opened and saved', async 
         { folder: 'share', mode: 'rw', path: null },
         { folder: 'ssl', mode: 'ro', path: null },
         { folder: 'homeassistant_config', mode: 'ro', path: '/ha' },
+    ]);
+});
+
+test('new type names (app_config, local_apps, all_app_configs) are kept by the form', async () => {
+    assert.deepEqual(await openAndCollectMappings('new_names'), [
+        { folder: 'app_config', mode: 'rw', path: null },
+        { folder: 'local_apps', mode: 'ro', path: null },
+        { folder: 'all_app_configs', mode: 'ro', path: '/configs' },
     ]);
 });
 

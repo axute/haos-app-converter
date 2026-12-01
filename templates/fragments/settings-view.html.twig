@@ -20,6 +20,14 @@
                 <input type="text" class="form-control" id="repo_maintainer" required>
                 <div class="form-text">Your name or pseudonym as maintainer.</div>
             </div>
+            <div class="mb-3">
+                <label for="map_type_names" class="form-label">Folder mapping names</label>
+                <select class="form-select" id="map_type_names">
+                    <option value="legacy">Legacy names (addon_config, addons, all_addon_configs) – every Supervisor</option>
+                    <option value="app">App names (app_config, local_apps, all_app_configs) – Supervisor 2026.07.1 or newer</option>
+                </select>
+                <div class="form-text">Used when an app is saved. Mount points inside the container stay the same. Supervisor versions before 2026.07.1 reject apps with the new names.</div>
+            </div>
             <div class="d-grid gap-2 d-lg-block">
                 <button type="submit" class="btn btn-ha-primary">Save Settings</button>
             </div>

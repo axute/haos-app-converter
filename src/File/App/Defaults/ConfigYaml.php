@@ -81,10 +81,23 @@ class ConfigYaml
         'backup'               => '/backup',
         'data'                 => '/data',
     ];
+    // Seit Supervisor 2026.07.1 heißen drei Typen anders; ältere Supervisor lehnen die neuen Namen ab.
+    // Die alten Namen funktionieren weiter (mit Warnung), hängen aber teils an anderer Stelle ein (MAP_MOUNT_POINTS)
+    public const array MAP_TYPE_RENAMES = [
+        'addon_config'      => 'app_config',
+        'addons'            => 'local_apps',
+        'all_addon_configs' => 'all_app_configs',
+    ];
+    // Welche Namen der Converter schreibt (Einstellung map_type_names)
+    public const string MAP_TYPE_NAMES_LEGACY = 'legacy';
+    public const string MAP_TYPE_NAMES_APP = 'app';
     public const array MAPPINGS = [
         'addon_config',
+        'app_config',
         'addons',
+        'local_apps',
         'all_addon_configs',
+        'all_app_configs',
         'backup',
         'data',
         'homeassistant_config',

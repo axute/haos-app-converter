@@ -4,6 +4,7 @@ namespace App\File\App;
 
 use App\File\App\Defaults\ConfigYaml as Defaults;
 use App\File\FileAbstract;
+use App\File\Repository\ConverterSettingsJson;
 use App\File\Traits\DataTrait;
 use App\Tools\Crane;
 use App\Tools\Version;
@@ -473,13 +474,15 @@ abstract class Config extends FileAbstract
     protected function setMapEntries(array $mapEntries): static
     {
         $this->map = null;
+        $typeNames = ConverterSettingsJson::instance()->getMapTypeNames();
         foreach ($mapEntries as $map) {
             $map = is_string($map) ? self::normalizeMapEntry($map) : ['type' => $map['folder'] ?? $map['type'] ?? null] + $map;
             $map = self::migrateMapEntry($map);
-            $type = $map['type'];
-            if (in_array($type, Defaults::MAPPINGS) === false) {
+            if (in_array($map['type'], Defaults::MAPPINGS) === false) {
                 continue;
             }
+            $map = self::applyMapTypeNames($map, $typeNames);
+            $type = $map['type'];
             $readOnly = array_key_exists('mode', $map) ? $map['mode'] === 'ro' : ($map['read_only'] ?? true);
             $this->addMap(
                 type: $type,
@@ -534,6 +537,27 @@ abstract class Config extends FileAbstract
             Defaults::MAP_TYPE      => $type,
             Defaults::MAP_READ_ONLY => $mode !== 'rw',
         ];
+    }
+
+    /**
+     * Typnamen auf die alte (addon_config, addons, …) oder neue Schreibweise (app_config, local_apps, …) umstellen.
+     * Der Einhängepunkt im Container bleibt gleich: weicht er vom Standard des neuen Namens ab, wird "path" gesetzt.
+     */
+    public static function applyMapTypeNames(array $map, string $typeNames): array
+    {
+        $renames = $typeNames === Defaults::MAP_TYPE_NAMES_APP ? Defaults::MAP_TYPE_RENAMES : array_flip(Defaults::MAP_TYPE_RENAMES);
+        $type = $map['type'] ?? null;
+        if (!isset($renames[$type])) {
+            return $map;
+        }
+        $mountPoint = empty($map['path']) ? Defaults::MAP_MOUNT_POINTS[$type] : $map['path'];
+        $map['type'] = $renames[$type];
+        if ($mountPoint === Defaults::MAP_MOUNT_POINTS[$map['type']]) {
+            unset($map['path']);
+        } else {
+            $map['path'] = $mountPoint;
+        }
+        return $map;
     }
 
     /**

@@ -469,8 +469,11 @@ export function addMapMapping(folder = 'data', mode = 'rw', path = '') {
     div.innerHTML = `
         <select class="form-select map-folder" style="max-width: 120px;">
             <option value="addon_config" ${folder === 'addon_config' ? 'selected' : ''}>addon_config</option>
+            <option value="app_config" ${folder === 'app_config' ? 'selected' : ''}>app_config</option>
             <option value="addons" ${folder === 'addons' ? 'selected' : ''}>addons</option>
+            <option value="local_apps" ${folder === 'local_apps' ? 'selected' : ''}>local_apps</option>
             <option value="all_addon_configs" ${folder === 'all_addon_configs' ? 'selected' : ''}>all_addon_configs</option>
+            <option value="all_app_configs" ${folder === 'all_app_configs' ? 'selected' : ''}>all_app_configs</option>
             <option value="data" ${folder === 'data' ? 'selected' : ''}>data</option>
             <option value="backup" ${folder === 'backup' ? 'selected' : ''}>backup</option>
             <option value="homeassistant_config" ${folder === 'homeassistant_config' ? 'selected' : ''}>homeassistant_config</option>

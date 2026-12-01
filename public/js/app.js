@@ -216,6 +216,9 @@ async function openSettings() {
     if (document.getElementById('repo_url')) {
         document.getElementById('repo_url').value = settings.url || '';
     }
+    if (document.getElementById('map_type_names')) {
+        document.getElementById('map_type_names').value = settings.map_type_names || 'legacy';
+    }
 }
 
 function closeSettings() {
@@ -233,7 +236,8 @@ async function handleSettingsSubmit(e) {
     const data = {
         name: document.getElementById('repo_name').value,
         maintainer: document.getElementById('repo_maintainer').value,
-        url: document.getElementById('repo_url') ? document.getElementById('repo_url').value : ''
+        url: document.getElementById('repo_url') ? document.getElementById('repo_url').value : '',
+        map_type_names: document.getElementById('map_type_names') ? document.getElementById('map_type_names').value : 'legacy'
     };
     const response = await fetch(`${basePath}/settings`, {
         method: 'POST',
