@@ -115,7 +115,7 @@ webui: 'http://[HOST]:[PORT:3000]/'
         "\/usr\/local\/bin\/docker-entrypoint.sh"
     ],
     "quirks": true,
-    "security_rating": 5,
+    "security_rating": 7,
     "tmpfs": true,
     "version_fixation": true
 }

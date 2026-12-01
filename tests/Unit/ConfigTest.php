@@ -15,31 +15,44 @@ class ConfigTest extends AppTestCase
         return self::createApp('config_' . ++self::$counter)->config;
     }
 
+    /**
+     * Regeln aus https://contributors.home-assistant.io/apps/reference/security-rating/ – Skala 1 bis 8, Start bei 5.
+     * Ohne Ingress, Host-Netzwerk und gemappten Port gibt es +2 ("no exposure").
+     */
     public static function securityRatings(): array
     {
+        $mappedPort = ['ports' => ['80/tcp' => 8080]];
         return [
-            'base'                          => [[], 5],
-            'ingress'                       => [['ingress' => true], 7],
-            'auth_api'                      => [['auth_api' => true], 6],
-            'ingress overrides auth_api'    => [['ingress' => true, 'auth_api' => true], 7],
-            'custom apparmor profile'       => [['apparmor' => 'my_profile'], 6],
-            'apparmor disabled'             => [['apparmor' => false], 4],
-            'apparmor enabled'              => [['apparmor' => true], 5],
-            'privileged SYS_ADMIN'          => [['privileged' => ['SYS_ADMIN']], 4],
-            'privileged counted once'       => [['privileged' => ['SYS_ADMIN', 'NET_ADMIN']], 4],
-            'harmless privilege'            => [['privileged' => ['SYS_TIME']], 5],
-            'kernel_modules'                => [['kernel_modules' => true], 4],
-            'privileged and kernel_modules' => [['privileged' => ['SYS_ADMIN'], 'kernel_modules' => true], 4],
-            'hassio_role manager'           => [['hassio_role' => 'manager'], 4],
-            'hassio_role admin'             => [['hassio_role' => 'admin'], 3],
-            'host_network'                  => [['host_network' => true], 4],
-            'host_pid'                      => [['host_pid' => true], 3],
-            'host_uts with SYS_ADMIN'       => [['host_uts' => true, 'privileged' => ['SYS_ADMIN']], 3],
-            'host_uts alone'                => [['host_uts' => true], 5],
-            'full_access'                   => [['ingress' => true, 'full_access' => true], 1],
-            'docker_api'                    => [['ingress' => true, 'docker_api' => true], 1],
-            // HA begrenzt die Skala auf 1–6, getSecurityRating() klemmt aber nicht
-            'can drop below 1'              => [['apparmor' => false, 'privileged' => ['SYS_ADMIN'], 'hassio_role' => 'admin', 'host_network' => true, 'host_pid' => true, 'host_uts' => true], -3],
+            'no exposure'                      => [[], 7],
+            'port off by default (null)'       => [['ports' => ['80/tcp' => null]], 7],
+            'mapped port'                      => [$mappedPort, 5],
+            'ingress'                          => [['ingress' => true], 7],
+            'ingress with mapped port'         => [['ingress' => true] + $mappedPort, 7],
+            'auth_api with mapped port'        => [['auth_api' => true] + $mappedPort, 6],
+            'auth_api without exposure'        => [['auth_api' => true], 7],
+            'ingress beats auth_api'           => [['ingress' => true, 'auth_api' => true] + $mappedPort, 7],
+            'host_network: no bonus and -1'    => [['host_network' => true], 4],
+            'custom apparmor profile'          => [['apparmor' => 'my_profile'] + $mappedPort, 6],
+            'apparmor disabled'                => [['apparmor' => false] + $mappedPort, 4],
+            'apparmor enabled'                 => [['apparmor' => true] + $mappedPort, 5],
+            'privileged SYS_ADMIN'             => [['privileged' => ['SYS_ADMIN']] + $mappedPort, 4],
+            'privileged NET_RAW'               => [['privileged' => ['NET_RAW']] + $mappedPort, 4],
+            'privileged counted once'          => [['privileged' => ['SYS_ADMIN', 'NET_ADMIN', 'BPF']] + $mappedPort, 4],
+            'harmless privileges'              => [['privileged' => ['SYS_TIME', 'MKNOD', 'IPC_LOCK']] + $mappedPort, 5],
+            'kernel_modules'                   => [['kernel_modules' => true] + $mappedPort, 4],
+            'privileged and kernel_modules'    => [['privileged' => ['SYS_ADMIN'], 'kernel_modules' => true] + $mappedPort, 4],
+            'hassio_role manager'              => [['hassio_role' => 'manager'] + $mappedPort, 4],
+            'hassio_role admin'                => [['hassio_role' => 'admin'] + $mappedPort, 3],
+            'host_pid'                         => [['host_pid' => true] + $mappedPort, 3],
+            'host_uts with SYS_ADMIN'          => [['host_uts' => true, 'privileged' => ['SYS_ADMIN']] + $mappedPort, 3],
+            'host_uts alone'                   => [['host_uts' => true] + $mappedPort, 5],
+            'full_access'                      => [['ingress' => true, 'apparmor' => 'p', 'full_access' => true], 1],
+            'docker_api'                       => [['ingress' => true, 'apparmor' => 'p', 'docker_api' => true], 1],
+            // Beispiele aus der Doku: "5 + 2 + 1 = 8" und "5 + 2 + 1 - 1 - 1 = 6"
+            'doc: ingress and apparmor'        => [['ingress' => true, 'apparmor' => 'p'], 8],
+            'doc: plus host_network NET_ADMIN' => [['ingress' => true, 'apparmor' => 'p', 'host_network' => true, 'privileged' => ['NET_ADMIN']], 6],
+            // "The result is kept between 1 and 8."
+            'clamped at 1'                     => [['apparmor' => false, 'privileged' => ['SYS_ADMIN'], 'hassio_role' => 'admin', 'host_network' => true, 'host_pid' => true, 'host_uts' => true], 1],
         ];
     }
 

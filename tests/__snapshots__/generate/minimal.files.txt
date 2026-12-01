@@ -58,6 +58,6 @@ version: 1.0.0
     "has_startup_script": false,
     "original_cmd": "webapp --serve",
     "quirks": false,
-    "security_rating": 5,
+    "security_rating": 7,
     "version_fixation": false
 }

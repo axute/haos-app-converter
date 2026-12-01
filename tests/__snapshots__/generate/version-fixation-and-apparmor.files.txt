@@ -64,6 +64,6 @@ version: 1.0.17
     "has_startup_script": false,
     "original_cmd": "bun run .\/build\/index.js",
     "quirks": false,
-    "security_rating": 5,
+    "security_rating": 7,
     "version_fixation": true
 }

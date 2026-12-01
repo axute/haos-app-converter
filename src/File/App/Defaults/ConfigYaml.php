@@ -65,6 +65,22 @@ class ConfigYaml
         'apparmor',
         'discovery'
     ];
+    // https://contributors.home-assistant.io/apps/reference/security-rating/
+    public const int SECURITY_RATING_BASE = 5;
+    public const int SECURITY_RATING_MIN = 1;
+    public const int SECURITY_RATING_MAX = 8;
+    public const array SECURITY_RATING_CRITICAL_PRIVILEGES = [
+        'BPF',
+        'CHECKPOINT_RESTORE',
+        'DAC_READ_SEARCH',
+        'NET_ADMIN',
+        'NET_RAW',
+        'PERFMON',
+        'SYS_ADMIN',
+        'SYS_MODULE',
+        'SYS_PTRACE',
+        'SYS_RAWIO',
+    ];
     public const string WEBUI_PATH = '/';
     public const string VERSION = '1.0.0';
     // Altes "config" hängt die HA-Konfiguration unter /config ein – Ersatz ist homeassistant_config mit diesem Pfad

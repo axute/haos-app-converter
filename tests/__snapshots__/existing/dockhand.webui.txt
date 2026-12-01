@@ -80,7 +80,7 @@
     "original_cmd": "bun run ./build/index.js",
     "original_entrypoint": "/sbin/tini -- /usr/local/bin/docker-entrypoint.sh",
     "quirks": true,
-    "security_rating": 5,
+    "security_rating": 7,
     "version_fixation": true,
     "long_description": "![Logo](icon.png)\n\n# dockhand\n\nPortainer Slayer ;-)\n\nThis is my Test Addon for HAOS-Addon-Converter",
     "startup_script": "#!/bin/sh\necho \"test\""

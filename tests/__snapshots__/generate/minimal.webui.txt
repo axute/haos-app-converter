@@ -32,7 +32,7 @@
     "has_startup_script": false,
     "original_cmd": null,
     "quirks": false,
-    "security_rating": 5,
+    "security_rating": 7,
     "version_fixation": false,
     "original_entrypoint": null,
     "long_description": null,

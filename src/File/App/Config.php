@@ -363,100 +363,69 @@ abstract class Config extends FileAbstract
     }
 
 
+    /**
+     * Sicherheitsbewertung wie der Supervisor (rating_security), siehe
+     * https://contributors.home-assistant.io/apps/reference/security-rating/ – Skala 1 bis 8, Start bei 5.
+     */
     public function getSecurityRating(): int
     {
-        /* Rule 0
-         * Each app starts with a base rating of 5, on a scale of 1 to 6.
-         */
+        // docker_api oder full_access: immer 1, egal was sonst gesetzt ist
+        if ($this->docker_api === true || $this->full_access === true) {
+            return Defaults::SECURITY_RATING_MIN;
+        }
+        $rating = Defaults::SECURITY_RATING_BASE;
 
-        $rating = 5;
-        /* Rule 1
-         * Use ingress: true in config.yaml	+2	overrides auth_api rating
-         */
-        if($this->ingress) {
+        // Eigenes AppArmor-Profil +1 (zählt in HA erst nach der Installation), apparmor: false -1
+        if (is_string($this->apparmor)) {
+            $rating += 1;
+        } else if ($this->apparmor === false) {
+            $rating -= 1;
+        }
+
+        // Nur einer der drei Boni zählt, in dieser Reihenfolge
+        $exposed = $this->host_network === true || $this->hasMappedHostPort();
+        if ($this->ingress === true) {
             $rating += 2;
-        } else if($this->auth_api) {
-            /* Rule 2
-             * Use auth_api: true in config.yaml	+1	overridden by ingress
-             */
+        } else if (!$exposed) {
+            $rating += 2;
+        } else if ($this->auth_api === true) {
             $rating += 1;
         }
-        /* Rule 3
-         * is signed with CodeNotary	+1
-         * > not Aware
-         */
 
-        /* Rule 4
-         * Use custom apparmor.txt	+1	Rating applied after installation
-         */
-        if(is_string($this->apparmor)) {
-            $rating += 1;
-        }
-        /* Rule 5
-         * Set apparmor: false in config.yaml	-1
-         * default/null => true
-         */
-        if($this->apparmor === false) {
+        // Kritische Capabilities oder kernel_modules: einmal -1
+        if (array_intersect($this->privileged ?? [], Defaults::SECURITY_RATING_CRITICAL_PRIVILEGES) !== [] || $this->kernel_modules === true) {
             $rating -= 1;
         }
-        /* Rule 6
-         * Use privileged: NET_ADMIN, SYS_ADMIN, SYS_RAWIO, SYS_PTRACE, SYS_MODULE, or DAC_READ_SEARCH, or kernel_modules: used in config.yaml	-1	Rating applied only once if multiple are used.
-         */
-        if (!empty($this->privileged) &&
-            (
-                in_array('NET_ADMIN', $this->privileged) ||
-                in_array('SYS_ADMIN', $this->privileged) ||
-                in_array('SYS_RAWIO', $this->privileged) ||
-                in_array('SYS_PTRACE', $this->privileged) ||
-                in_array('SYS_MODULE', $this->privileged) ||
-                in_array('DAC_READ_SEARCH', $this->privileged)
-            )) {
-            $rating -= 1;
-        } else if($this->kernel_modules === true) {
+
+        $rating -= match ($this->hassio_role) {
+            'manager' => 1,
+            'admin'   => 2,
+            default   => 0,
+        };
+        if ($this->host_network === true) {
             $rating -= 1;
         }
-        /* Rule 7
-         * Use hassio_role: manager in config.yaml	-1
-         */
-        if($this->hassio_role === 'manager') {
-            $rating -= 1;
-            /* Rule 9
-             * Use hassio_role: admin in config.yaml	-2
-             */
-        } else if($this->hassio_role === 'admin') {
+        if ($this->host_pid === true) {
             $rating -= 2;
         }
-        /* Rule 8
-         * Use host_network: true in config.yaml	-1
-         */
-        if($this->host_network === true) {
+        if ($this->host_uts === true && in_array('SYS_ADMIN', $this->privileged ?? [], true)) {
             $rating -= 1;
         }
-        /* Rule 10
-         * Use host_pid: true in config.yaml	-2
-         */
-        if($this->host_pid === true) {
-            $rating -= 2;
+
+        return max(Defaults::SECURITY_RATING_MIN, min(Defaults::SECURITY_RATING_MAX, $rating));
+    }
+
+    /**
+     * Ein Port zählt als gemappt, wenn ein Host-Port gesetzt ist – null bedeutet "standardmäßig aus".
+     */
+    private function hasMappedHostPort(): bool
+    {
+        foreach ($this->ports ?? [] as $hostPort) {
+            if ($hostPort !== null) {
+                return true;
+            }
         }
-        /* Rule 11
-         * Use host_uts: true and privileged: SYS_ADMIN in config.yaml	-1
-         */
-        if($this->host_uts === true && in_array('SYS_ADMIN',$this->privileged ?? [])) {
-            $rating -= 1;
-        }
-        /* Rule 12
-         * Use full_access: true in config.yaml	Security set to 1	Overrides all other adjustments
-         */
-        if($this->full_access === true) {
-            return 1;
-        }
-        /* Rule 13
-         * Use docker_api: true in config.yaml	Security set to 1	Overrides all other adjustments
-         */
-        if($this->docker_api === true) {
-            return 1;
-        }
-        return $rating;
+        return false;
     }
 
     public function generateWebui(int|null $port, string $path = Defaults::WEBUI_PATH, string $protocol = Defaults::WEBUI_PROTOCOL): static

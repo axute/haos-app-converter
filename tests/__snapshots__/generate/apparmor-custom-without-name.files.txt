@@ -58,6 +58,6 @@ version: 1.0.0
     "has_startup_script": false,
     "original_cmd": "\/bin\/sh",
     "quirks": false,
-    "security_rating": 6,
+    "security_rating": 8,
     "version_fixation": false
 }
