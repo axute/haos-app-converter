@@ -1,11 +1,12 @@
 ### Frontend Features
 
-This documentation provides an overview of all frontend functions of the HAOS Add-on Converter, divided into views and sections.
+This documentation provides an overview of all frontend functions of the HAOS App Converter, divided into views and sections.
 
 #### 1. App List (Main View)
 The main view is used to manage existing apps and start global actions.
 
 - **App Cards**: Displays all generated apps with name, description, slug, and version.
+- **Security Rating**: A badge (🛡️ x/8) shows the rating Home Assistant will show for the app, see [Security rating](SupportedFeatures.md#security-rating).
 - **App Actions**:
     - **Edit**: Opens the configuration form to edit an existing app.
     - **Delete**: Permanently deletes an app from the file system after confirmation.
@@ -44,12 +45,13 @@ The form is divided into logical sections to simplify the configuration of compl
 - **Environment Variables**:
     - **Autocomplete**: Suggests variables already defined in the Docker image.
     - **Editable**: Marking of variables that the user can later adjust in the HA interface.
-- **Volume Mappings**: Configuration of mounts (e.g., `data`, `config`, `ssl`) with mode (Read/Write or Read-Only).
+- **Volume Mappings**: Configuration of mounts (e.g., `data`, `homeassistant_config`, `ssl`, `share`) with mode (Read/Write or Read-Only) and optional path. Both the old (`addon_config`, `addons`, `all_addon_configs`) and the new type names (`app_config`, `local_apps`, `all_app_configs`) can be selected; which names are written is set in the settings. Invalid paths (`/`, the same path twice) are rejected with a message. See [Folder mappings](SupportedFeatures.md#folder-mappings-map).
 - **tmpfs**: Activation of a RAM-based file system for `/tmp`.
+- **Backup Mode**: Hot (Home Assistant default, preselected) or Cold. Home Assistant always includes apps in backups.
 
 ##### Section 4: Advanced & Quirks Mode
 - **Quirks Mode**: Activates manual overrides for the entrypoint.
-- **Startup Script**: Integrated editor for a custom `run.sh` that starts before the app.
+- **Startup Script**: Integrated editor for a custom `start.sh`; the wrapper `run.sh` sources it before starting the app.
 - **Bashio Version**: Selection of the Bashio library to be used.
 - **User Environment**: Allows end users to add their own environment variables in HA.
 
@@ -69,7 +71,8 @@ The form is divided into logical sections to simplify the configuration of compl
 
 #### 3. Repository Settings
 - **Management**: Editing of name, maintainer information, and repository URL.
-- **Synchronization**: Saves the global metadata in `repository.yaml`.
+- **Synchronization**: Saves the global metadata in `repository.yaml` (only when saving; the first generated app creates it with default values if it is missing).
+- **Folder mapping names**: Legacy names (every Supervisor) or app names (Supervisor 2026.07.1 or newer) for `map` entries. Stored in `.converter.json`, not in `repository.yaml`.
 
 #### 4. UI/UX Features
 - **Responsive Design**: Optimized for desktop and mobile views.

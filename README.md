@@ -55,6 +55,19 @@ For a full list of generated files and their purpose, please refer to the **[Sup
 ## Environment Variables
 
 - `CONVERTER_DATA_DIR`: (Optional) Path to the data directory. Default is `./data`. When the converter runs as an HA app, this is automatically set to `/addons`.
+- `HAOS_DEBUG`: (Optional) Set to `1` or `true` to include error details (exception, file, line) in error responses. By default they are only written to the converter log.
+
+## Development & Tests
+
+```bash
+composer install
+composer test        # PHPUnit: unit, snapshot and HTTP tests (offline, uses a temporary data directory)
+
+npm install
+npm test             # frontend tests for the form (Node + jsdom)
+```
+
+Snapshot tests compare the generated app files with references in `tests/__snapshots__/`. After an intended change to the generator, run the tests with `UPDATE_SNAPSHOTS=1` and review the diff.
 
 ---
 

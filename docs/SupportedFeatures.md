@@ -7,8 +7,18 @@
 | `url` | no | Homepage of the repository. Here you can explain the various apps.| ✅ UI + Settings |
 | `maintainer` | no | Contact info of the maintainer.| ✅ UI + Settings |
 
+Without a valid `repository.yaml` (`name` is required) Home Assistant does not load the repository. The converter creates one with default values (`name: My HAOS App Repository`, `maintainer: HAOS App Converter`) when the first app is generated or uploaded and none exists yet. The file is only written when something changes; the key order of an existing file is kept.
 
-# Addon
+Converter-specific settings (not read by Home Assistant) are stored in `.converter.json` in the data directory:
+
+| Setting | Values | Description |
+| --- | --- | --- |
+| Folder mapping names (`map_type_names`) | `legacy` (default), `app` | Which `map` type names are written when an app is saved, see `map` below. |
+
+
+# App
+Reference: [Home Assistant app configuration](https://contributors.home-assistant.io/apps/reference/configuration/). Home Assistant skips apps with an invalid configuration.
+
 ## Required configuration options
 
 | Key | Type | Description | Supported |
@@ -17,7 +27,7 @@
 | `version` | string | Version of the app. If you are using a docker image with the `image` option, this needs to match the tag of the image that will be used. | ✅ UI + Generator |
 | `slug` | string | Slug of the app. This needs to be unique in the scope of the repository that the app is published in and URI friendly. | ✅ UI + Generator (Auto) |
 | `description` | string | Description of the app. | ✅ UI + Generator |
-| `arch` | list | A list of supported architectures: `armhf`, `armv7`, `aarch64`, `amd64`, `i386`. | ✅ Generator (Auto-detected) |
+| `arch` | list | A list of supported architectures: `aarch64` and `amd64`. The deprecated values `armhf`, `armv7` and `i386` are still accepted, with a warning. | ✅ Generator (Auto-detected via `crane`; a new app is not created if no supported architecture can be determined, an existing app keeps its list if `crane` fails) |
 
 ## Optional configuration options
 
@@ -27,7 +37,7 @@
 | `url` | url | | Homepage of the app. Here you can explain the app and options. | ✅ UI + Generator |
 | `startup` | string | `application` | `initialize` will start the app on setup of Home Assistant. `system` is for things like databases and not dependent on other things. `services` will start before Home Assistant, while `application` is started afterwards. Finally `once` is for applications that don't run as a daemon. | ⚠️ Fixed to `application` |
 | `webui` | string | | A URL for the web interface of this app. Like `http://[HOST]:[PORT:2839]/dashboard`, the port needs the internal port, which will be replaced with the effective port. It is also possible to bind the protocol part to a configuration option with: `[PROTO:option_name]://[HOST]:[PORT:2839]/dashboard` and it's looked up if it is `true` and it's going to `https`. | ✅ UI + Generator |
-| `boot` | string | `auto` | `auto` start at boot is controlled by the system and `manual` configures the app to only be started manually. If addon should never be started at boot automatically, use `manual_only` to prevent users from changing it. | ⚠️ Fixed to `auto` |
+| `boot` | string | `auto` | `auto` start at boot is controlled by the system and `manual` configures the app to only be started manually. If the app should never be started at boot automatically, use `manual_only` to prevent users from changing it. | ⚠️ Not in the UI (new apps: `auto`). Existing values are kept; `auto`, `manual` and `manual_only` via API/upload. The invalid value `disabled` of older converter versions is written as `manual_only`. |
 | `ports` | dict | | Network ports to expose from the container. Format is `"container-port/type": host-port`. If the host port is `null` then the mapping is disabled. | ✅ UI + Generator |
 | `ports_description` | dict | | Network ports description mapping. Format is `"container-port/type": "description of this port"`. Alternatively use Port description translations. | ✅ UI + Generator |
 | `host_network` | bool | `false` | If `true`, the app runs on the host network. | ✅ UI + Generator (Feature Flag) |
@@ -37,14 +47,14 @@
 | `host_uts` | bool | `false` | Use the hosts UTS namespace. | ✅ UI + Generator (Feature Flag) |
 | `devices` | list | | Device list to map into the app. Format is: `<path_on_host>`. E.g., `/dev/ttyAMA0` | ❌ No |
 | `homeassistant` | string | | Pin a minimum required Home Assistant Core version for the app. Value is a version string like `2022.10.5`. | ❌ No |
-| `hassio_role` | str | `default` |Role-based access to Supervisor API. Available: `default`, `homeassistant`, `backup`, `manager` or `admin` | ❌ No |
+| `hassio_role` | str | `default` |Role-based access to Supervisor API. Available: `default`, `homeassistant`, `backup`, `manager` or `admin`. Only has an effect together with `hassio_api: true`. | ❌ No (an existing value is kept when saving, but cannot be set in the UI; counted in the security rating) |
 | `hassio_api` | bool | `false` | This app can access the Supervisor's REST API. Use `http://supervisor`. | ✅ UI + Generator (Feature Flag) |
 | `homeassistant_api` | bool | `false` | This app can access the Home Assistant REST API proxy. Use `http://supervisor/core/api`. | ✅ UI + Generator (Feature Flag) |
 | `docker_api` | bool | `false` | Allow read-only access to the Docker API for the app. Works only for not protected apps. | ✅ UI + Generator (Feature Flag) |
 | `privileged` | list | | Privilege for access to hardware/system. Available access: `BPF`, `CHECKPOINT_RESTORE`, `DAC_READ_SEARCH`, `IPC_LOCK`, `NET_ADMIN`, `NET_RAW`, `PERFMON`, `SYS_ADMIN`, `SYS_MODULE`, `SYS_NICE`, `SYS_PTRACE`, `SYS_RAWIO`, `SYS_RESOURCE` or `SYS_TIME`. | ✅ UI + Generator (Feature Flag) |
 | `full_access` | bool | `false` | Give full access to hardware like the privileged mode in Docker. Works only for not protected apps. Consider using other app options instead of this, like `devices`. If you enable this option, don't add `devices`, `uart`, `usb` or `gpio` as this is not needed. | ✅ UI + Generator (Feature Flag) |
 | `apparmor` | bool/string | `true` | Enable or disable AppArmor support. If it is enabled, you can also use custom profiles with the name of the profile. | ✅ UI + Generator (Feature Flag) |
-| `map` | list | | List of Home Assistant directory types to bind mount into your container. Possible values: `homeassistant_config`, `addon_config`, `ssl`, `addons`, `backup`, `share`, `media`, `all_addon_configs`, and `data`. Defaults to read-only, which you can change by adding the property `read_only: false`. By default, all paths map to `/<type-name>` inside the addon container, but an optional `path` property can also be supplied to configure the path (Example: `path: /custom/config/path`). If used, the path must not be empty, unique from any other path defined for the addon, and not the root path. Note that the `data` directory is always mapped and writable, but the `path` property can be set using the same conventions. | ✅ UI + Generator |
+| `map` | list | | List of Home Assistant directory types to bind mount into your container. Each entry has a `type`, optionally `read_only` (default `true`) and `path` (the mount point in the container). If used, the path must not be empty, not `/` and not the same as the path of another entry. The `data` directory is always mounted read and write. See [Folder mappings](#folder-mappings-map) below. | ✅ UI + Generator |
 | `environment` | dict | | A dictionary of environment variables to run the app with. | ✅ UI + Generator |
 | `audio` | bool | `false` | Mark this app to use the internal audio system. We map a working PulseAudio setup into the container. If your application does not support PulseAudio, you may need to install: Alpine Linux `alsa-plugins-pulse` or Debian/Ubuntu `libasound2-plugins`. | ✅ UI + Generator (Feature Flag) |
 | `video` | bool | `false` | Mark this app to use the internal video system. All available devices will be mapped into the app. | ✅ UI + Generator (Feature Flag) |
@@ -59,7 +69,7 @@
 | `options` | dict | | Default options value of the app. | ✅ UI + Generator (for user env) |
 | `schema` | dict | | Schema for options value of the app. It can be `false` to disable schema validation and options. | ✅ UI + Generator (for user env) |
 | `image` | string | | For use with Docker Hub and other container registries. This should be set to the name of the image only (E.g, `ghcr.io/home-assistant/{arch}-addon-example`). If you use this option, set the active docker tag using the `version` option. | ✅ UI + Generator |
-| `codenotary` | string | | For use with Codenotary CAS. This is the E-Mail address used to verify your image with Codenotary (E.g, `example@home-assistant.io`). This should match the E-Mail address used as the signer in the app's extended build options | ❌ No |
+| `codenotary` | string | | Deprecated in the Supervisor. Was used for Codenotary CAS image verification. | ❌ No |
 | `timeout` | integer | 10 | Default 10 (seconds). The timeout to wait until the Docker daemon is done or will be killed. | ✅ UI + Generator |
 | `tmpfs` | bool | `false` | If this is set to `true`, the containers `/tmp` uses tmpfs, a memory file system. | ✅ UI + Generator |
 | `discovery` | list | | A list of services that this app provides for Home Assistant. | ✅ UI + Generator (Feature Flag) |
@@ -72,11 +82,11 @@
 | `panel_icon` | string | `mdi:puzzle` | [MDI icon](https://materialdesignicons.com/) for the menu panel integration. | ✅ UI + Generator |
 | `panel_title` | string | | Defaults to the app name, but can be modified with this option. | ✅ UI + Generator |
 | `panel_admin` | bool | `true` | Make the menu entry only available to users in the admin group. | ✅ UI + Generator |
-| `backup` | string | `hot` | `hot` or `cold`. If `cold`, the supervisor turns the app off before taking a backup (the `pre/post` options are ignored when `cold` is used). | ✅ UI + Generator |
+| `backup` | string | `hot` | `hot` or `cold`. If `cold`, the supervisor turns the app off before taking a backup (the `pre/post` options are ignored when `cold` is used). Backups cannot be turned off. | ✅ UI + Generator (`hot` preselected. The former option "Disabled" only omitted the key, so Home Assistant used `hot` anyway; it was removed. `disabled` sent via API still omits the key.) |
 | `backup_pre` | string | | Command to execute in the context of the app before the backup is taken. | ❌ No |
 | `backup_post` | string | | Command to execute in the context of the app after the backup was taken. | ❌ No |
 | `backup_exclude` | list | | List of files/paths (with glob support) that are excluded from backups. | ❌ No |
-| `advanced` | bool | `false` | Set this to `true` to require the user to have enabled "Advanced" mode for it to show. | ✅ UI + Generator (Feature Flag) |
+| `advanced` | bool | `false` | Deprecated in the Supervisor. Was used to show the app only in "Advanced" mode. | ⚠️ UI + Generator (Feature Flag), deprecated |
 | `stage` | string | `stable` | Flag app with follow attribute: `stable`, `experimental` or `deprecated`. Apps set to `experimental` or `deprecated` will not show up in the store unless the user enables advanced mode. | ❌ No |
 | `init` | bool | `true` | Set this to `false` to disable the Docker default system init. Use this if the image has its own init system (Like [s6-overlay](https://github.com/just-containers/s6-overlay)). *Note: Starting in V3 of S6 setting this to `false` is required or the addon won't start, see [here](https://developers.home-assistant.io/blog/2022/05/12/s6-overlay-base-images) for more information.* | ❌ No (Default: `true`) |
 | `watchdog` | string | | A URL for monitoring the app health. Like `http://[HOST]:[PORT:2839]/dashboard`, the port needs the internal port, which will be replaced with the effective port. It is also possible to bind the protocol part to a configuration option with: `[PROTO:option_name]://[HOST]:[PORT:2839]/dashboard` and it's looked up if it is `true` and it's going to `https`. For simple TCP port monitoring you can use `tcp://[HOST]:[PORT:80]`. It works for apps on the host or internal network. | ✅ UI + Generator |
@@ -85,3 +95,46 @@
 | `breaking_versions` | list | | List of breaking versions of the addon. A manual update will always be required if the update is to a breaking version or would cross a breaking version, even if users have auto-update enabled for the addon. | ❌ No |
 | `ulimits` | dict | | Dictionary of resource limit (ulimit) settings for the app container. Each limit can be either a plain integer value or a dictionary with the keys `soft` and `hard`, each taking a plain integer for fine-grained control. Individual values must not be larger than the host's hard limit (inspectable by `ulimit -Ha`; e.g. 524288 in case of the `nofile` limit in the Home Assistant Operating System). | ❌ No |
 
+## Folder mappings (`map`)
+
+| Type | Mount point (without `path`) | Note |
+| --- | --- | --- |
+| `homeassistant_config` | `/homeassistant` | Configuration folder of Home Assistant |
+| `app_config` | `/config` | Public configuration folder of this app. Supervisor 2026.07.1 or newer. |
+| `addon_config` | `/config` | Old name of `app_config`, still accepted (with a warning in newer Supervisors) |
+| `all_app_configs` | `/app_configs` | Public configuration folders of all apps. Supervisor 2026.07.1 or newer. |
+| `all_addon_configs` | `/addon_configs` | Old name of `all_app_configs` – note the different mount point |
+| `local_apps` | `/local_apps` | Local apps folder. Supervisor 2026.07.1 or newer. |
+| `addons` | `/addons` | Old name of `local_apps` – note the different mount point |
+| `ssl` | `/ssl` | Certificates |
+| `share` | `/share` | Files shared between Home Assistant and apps |
+| `media` | `/media` | Media files |
+| `backup` | `/backup` | Backups |
+| `data` | `/data` | Private data of this app, always read and write |
+
+How the converter handles mappings:
+- **Names:** the setting *Folder mapping names* decides which names are written when an app is saved via the form: `legacy` (`addon_config`, `addons`, `all_addon_configs`; works on every Supervisor) or `app` (`app_config`, `local_apps`, `all_app_configs`; Supervisor 2026.07.1 or newer – older Supervisors reject the app). The mount point inside the container stays the same: if it differs from the default of the written name, `path` is set (e.g. `addons` → `local_apps` with `path: /addons`).
+- **Legacy `config`:** the old type `config` mounts the Home Assistant configuration at `/config`. The converter shows and saves it as `homeassistant_config` with `path: /config`, so the mount point does not change.
+- **Short form:** entries like `share:rw` or `ssl` (read-only) are understood and saved in the full form.
+- **Validation:** `path: /` and the same path used twice are rejected with a message; Home Assistant would skip the app.
+- **AppArmor:** a custom profile (`apparmor: <name>`) grants access to the mount points above (read-only `r`, read-write `rwk`).
+
+## Security rating
+
+The app list shows the rating Home Assistant will show, computed like the Supervisor (`rating_security`), see [Security rating](https://contributors.home-assistant.io/apps/reference/security-rating/). Scale 1 to 8, every app starts at 5, the result is kept between 1 and 8.
+
+| Condition | Change |
+| --- | --- |
+| Custom AppArmor profile (`apparmor: <name>`) | +1 (in Home Assistant only after installation) |
+| `apparmor: false` | -1 |
+| `ingress: true` | +2 |
+| No ingress, no host network and no mapped host port (`null` does not count) | +2 |
+| No ingress, but `auth_api: true` (and a host network or a mapped port) | +1 |
+| `BPF`, `CHECKPOINT_RESTORE`, `DAC_READ_SEARCH`, `NET_ADMIN`, `NET_RAW`, `PERFMON`, `SYS_ADMIN`, `SYS_MODULE`, `SYS_PTRACE` or `SYS_RAWIO` in `privileged`, or `kernel_modules: true` | -1, once |
+| `hassio_role: manager` / `admin` | -1 / -2 |
+| `host_network: true` | -1 |
+| `host_pid: true` | -2 |
+| `host_uts: true` together with `SYS_ADMIN` | -1 |
+| `docker_api: true` or `full_access: true` | always 1 |
+
+Only one of the ingress, no-exposure and `auth_api` bonuses counts, in that order.
