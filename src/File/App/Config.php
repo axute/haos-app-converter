@@ -9,6 +9,7 @@ use App\Tools\Crane;
 use App\Tools\Version;
 use App\Tools\Webform;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * @property array $arch
@@ -143,7 +144,14 @@ abstract class Config extends FileAbstract
 
     public function updateFromWebui(Webform $webform): static
     {
-        $this->arch = Crane::i($webform->extractFullDockerImageName())->getArchitectures();
+        $image = $webform->extractFullDockerImageName();
+        $architectures = Crane::i($image)->getArchitectures();
+        if ($architectures !== []) {
+            $this->arch = $architectures;
+        } else if (empty($this->arch)) {
+            // Ohne arch bietet Home Assistant die App nicht an – lieber abbrechen als still eine leere Liste schreiben
+            throw new RuntimeException("Could not determine a supported architecture for image '$image'. Check the image name and try again (details in the log).");
+        }
         $webform->setIfDefined($this, 'name', '');
         $webform->setIfDefined($this, 'description', '');
         $webform->setIfDefined($this, 'version', Defaults::VERSION);

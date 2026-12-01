@@ -62,8 +62,10 @@ class Crane implements Stringable
             return $cacheEntry;
         }
         // crane ls verwenden
-        $command = "crane ls " . escapeshellarg($this->image) . " 2>&1";
-        $output = shell_exec($command);
+        $output = $this->run('ls ' . escapeshellarg($this->image));
+        if ($output === null) {
+            return [];
+        }
         $tags = explode("\n", trim($output));
         return $this->setCasheEntry(self::TAGS, array_filter($tags, function ($tag) {
             return !empty($tag) && !str_contains($tag, "error") && !str_contains($tag, "standard_init_linux");
@@ -193,11 +195,13 @@ class Crane implements Stringable
         if ($cacheEntry !== null) {
             return $cacheEntry;
         }
-        $command = "crane config " . escapeshellarg($this) . " 2>&1";
-        $output = shell_exec($command);
+        $output = $this->run('config ' . escapeshellarg($this));
+        if ($output === null) {
+            throw new RuntimeException("crane config failed for $this");
+        }
         $data = json_decode($output, true);
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            throw new RuntimeException(json_last_error_msg());
+        if (!is_array($data)) {
+            throw new RuntimeException("crane config returned no valid JSON for $this: " . json_last_error_msg());
         }
         return $this->setCasheEntry(self::CONFIG, $data);
     }
@@ -296,9 +300,8 @@ class Crane implements Stringable
         if ($cacheEntry !== null) {
             return $cacheEntry;
         }
-        $command = "crane manifest " . escapeshellarg($this) . " 2>&1";
-        $output = @shell_exec($command);
-        $data = @json_decode($output, true);
+        $output = $this->run('manifest ' . escapeshellarg($this));
+        $data = $output !== null ? json_decode($output, true) : null;
         $allowedArchitectures = Dockerfile::ARCHITECTURES;
         if (is_array($data) && array_key_exists('manifests', $data)) {
             $foundArchitectures = [];
@@ -325,10 +328,25 @@ class Crane implements Stringable
             if (array_key_exists('architecture', $data) && in_array($data['architecture'], $allowedArchitectures)) {
                 return $this->setCasheEntry(self::MANIFEST, self::reworkArchitectures([$data['architecture']]));
             }
+            // Image erreichbar, aber keine unterstützte Architektur – das ist ein echtes Ergebnis und darf in den Cache
             return $this->setCasheEntry(self::MANIFEST, []);
         } catch (RuntimeException) {
-            return $this->setCasheEntry(self::MANIFEST, []);
+            // crane-Fehler (Netzwerk, Registry, Rate-Limit) nicht cachen, sonst bleibt das Image dauerhaft ohne Architektur
+            return [];
         }
+    }
+
+    /**
+     * Führt crane aus und liefert null, wenn crane fehlschlägt (Exit-Code ≠ 0) – Fehlerausgaben dürfen nie im Cache landen.
+     */
+    protected function run(string $arguments): ?string
+    {
+        exec('crane ' . $arguments . ' 2>&1', $lines, $exitCode);
+        if ($exitCode !== 0) {
+            Logger::log("crane $arguments failed with exit code $exitCode: " . implode(' ', $lines), 'ERROR');
+            return null;
+        }
+        return implode("\n", $lines);
     }
 
     protected static function reworkArchitectures(array $architectures): array
