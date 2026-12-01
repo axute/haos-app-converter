@@ -6,4 +6,11 @@
 /test*
 !/tests/
 /.phpunit.cache
+/examples/hassio.api.addons.json
+/examples/hassio.api.store.json
+/.junie/guidelines.md
+/.continue/
+/.output.txt
+/crane.debug.json
+/Ideas.md
 /node_modules
