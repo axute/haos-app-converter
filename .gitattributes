@@ -1,0 +1,4 @@
+# Test-Stubs und Snapshots immer mit LF auschecken
+tests/stubs/crane text eol=lf
+tests/__snapshots__/** text eol=lf
+tests/fixtures/** text eol=lf

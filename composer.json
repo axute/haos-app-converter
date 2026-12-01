@@ -29,6 +29,17 @@
       "App\\": "src/"
     }
   },
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\": "tests/"
+    }
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^12"
+  },
+  "scripts": {
+    "test": "phpunit"
+  },
   "config": {
     "allow-plugins": {
       "composer/installers": true

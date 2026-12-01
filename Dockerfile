@@ -46,7 +46,7 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 COPY . .
 
 # Abhängigkeiten installieren
-RUN composer install --no-interaction --optimize-autoloader && php install.php
+RUN composer install --no-interaction --no-dev --optimize-autoloader && php install.php
 
 # Berechtigungen für das Datenverzeichnis setzen
 RUN mkdir -p data && chown -R www-data:www-data data

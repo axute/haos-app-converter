@@ -1,0 +1,3 @@
+#!/bin/sh
+# Test-Stub: verhindert echte Registry-Zugriffe waehrend der Tests
+exit 1
