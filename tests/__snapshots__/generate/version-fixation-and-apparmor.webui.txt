@@ -1,0 +1,43 @@
+{
+    "apparmor": "my_profile",
+    "arch": [
+        "amd64",
+        "aarch64"
+    ],
+    "audio": true,
+    "boot": "auto",
+    "description": "Version follows the image tag",
+    "environment": {
+        "HAOS_CONVERTER_BASHIO_VERSION": "0.17.5"
+    },
+    "kernel_modules": true,
+    "name": "Fixed Version",
+    "slug": "fixed_version",
+    "startup": "application",
+    "version": "1.0.17",
+    "env_vars": [
+        {
+            "key": "HAOS_CONVERTER_BASHIO_VERSION",
+            "value": "0.17.5",
+            "editable": false
+        }
+    ],
+    "filename": "apparmor.txt",
+    "image": "fnsys/dockhand",
+    "image_tag": "v1.0.17",
+    "image_url": "https://hub.docker.com/r/fnsys/dockhand",
+    "icon_file": null,
+    "has_local_icon": false,
+    "allow_user_env": false,
+    "auto_update": true,
+    "bashio_version": null,
+    "detected_pm": "unknown",
+    "has_startup_script": false,
+    "original_cmd": null,
+    "quirks": false,
+    "security_rating": 5,
+    "version_fixation": true,
+    "original_entrypoint": null,
+    "long_description": null,
+    "startup_script": ""
+}

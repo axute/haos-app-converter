@@ -1,0 +1,106 @@
+{
+    "example/webapp:1.2.3": {
+        "architecture": "amd64",
+        "os": "linux",
+        "config": {
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "WEBAPP_PORT=8080",
+                "TZ=UTC",
+                "EMPTY_VALUE="
+            ],
+            "ExposedPorts": {
+                "8080/tcp": [],
+                "5353/udp": []
+            },
+            "Entrypoint": [
+                "/docker-entrypoint.sh"
+            ],
+            "Cmd": [
+                "webapp",
+                "--serve"
+            ]
+        },
+        "history": [
+            {
+                "created_by": "/bin/sh -c apk add --no-cache curl"
+            }
+        ]
+    },
+    "example/plain:latest": {
+        "architecture": "amd64",
+        "os": "linux",
+        "config": {
+            "Cmd": [
+                "/bin/sh"
+            ]
+        }
+    },
+    "fnsys/dockhand:v1.0.17": {
+        "architecture": "amd64",
+        "os": "linux",
+        "config": {
+            "Env": [
+                "PATH=/usr/bin:/bin",
+                "DATA_DIR=/data"
+            ],
+            "ExposedPorts": {
+                "3000/tcp": []
+            },
+            "Entrypoint": [
+                "/sbin/tini",
+                "--",
+                "/usr/local/bin/docker-entrypoint.sh"
+            ],
+            "Cmd": [
+                "bun",
+                "run",
+                "./build/index.js"
+            ]
+        }
+    },
+    "alpine:latest": {
+        "architecture": "amd64",
+        "os": "linux",
+        "config": {
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            ],
+            "Cmd": [
+                "/bin/sh"
+            ]
+        }
+    },
+    "fnsys/dockhand:v1.0.18": {
+        "architecture": "amd64",
+        "os": "linux",
+        "config": {
+            "Env": [
+                "PATH=/usr/bin:/bin",
+                "DATA_DIR=/data"
+            ],
+            "ExposedPorts": {
+                "3000/tcp": []
+            },
+            "Entrypoint": [
+                "/sbin/tini",
+                "--",
+                "/usr/local/bin/docker-entrypoint.sh"
+            ],
+            "Cmd": [
+                "bun",
+                "run",
+                "./build/index.js"
+            ]
+        }
+    },
+    "ghcr.io/user/app:2.1.0": {
+        "architecture": "arm64",
+        "os": "linux",
+        "config": {
+            "Cmd": [
+                "/app"
+            ]
+        }
+    }
+}

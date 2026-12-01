@@ -1,0 +1,24 @@
+{
+    "detected_pm": "apk",
+    "original_entrypoint": [
+        "\/sbin\/tini",
+        "--",
+        "\/usr\/local\/bin\/docker-entrypoint.sh"
+    ],
+    "original_cmd": [
+        "bun",
+        "run",
+        ".\/build\/index.js"
+    ],
+    "quirks": true,
+    "has_startup_script": true,
+    "allow_user_env": true,
+    "bashio_version": "0.17.5",
+    "tmpfs": true,
+    "architectures": [
+        "amd64",
+        "aarch64"
+    ],
+    "auto_update": false,
+    "version_fixation": true
+}

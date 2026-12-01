@@ -1,0 +1,86 @@
+{
+    "arch": [
+        "amd64",
+        "aarch64"
+    ],
+    "backup": "hot",
+    "boot": "auto",
+    "description": "Portainer Slayer",
+    "environment": {
+        "HAOS_CONVERTER_BASHIO_VERSION": "0.17.5",
+        "HAOS_CONVERTER_PM": "apk",
+        "DATA_DIR": "/data"
+    },
+    "map": [
+        {
+            "type": "config",
+            "read_only": false
+        }
+    ],
+    "name": "dockhand",
+    "options": {
+        "SKIP_DF_COLLECTION": "false",
+        "env_vars": []
+    },
+    "ports": {
+        "3000/tcp": null
+    },
+    "schema": {
+        "SKIP_DF_COLLECTION": "str?",
+        "env_vars": [
+            "str"
+        ]
+    },
+    "slug": "dockhand_load",
+    "startup": "application",
+    "timeout": 20,
+    "tmpfs": true,
+    "url": "https://dockhand.pro/manual/",
+    "version": "1.0.17",
+    "watchdog": "http://[HOST]:[PORT:3000]/",
+    "webui": "http://[HOST]:[PORT:3000]/",
+    "env_vars": [
+        {
+            "key": "HAOS_CONVERTER_BASHIO_VERSION",
+            "value": "0.17.5",
+            "editable": false
+        },
+        {
+            "key": "HAOS_CONVERTER_PM",
+            "value": "apk",
+            "editable": false
+        },
+        {
+            "key": "DATA_DIR",
+            "value": "/data",
+            "editable": false
+        },
+        {
+            "key": "SKIP_DF_COLLECTION",
+            "value": "false",
+            "editable": true
+        }
+    ],
+    "filename": "apparmor.txt",
+    "image": "fnsys/dockhand",
+    "image_tag": "v1.0.17",
+    "image_url": "https://hub.docker.com/r/fnsys/dockhand",
+    "icon_file": null,
+    "has_local_icon": false,
+    "allow_user_env": true,
+    "architectures": [
+        "amd64",
+        "aarch64"
+    ],
+    "auto_update": false,
+    "bashio_version": "0.17.5",
+    "detected_pm": "apk",
+    "has_startup_script": true,
+    "original_cmd": "bun run ./build/index.js",
+    "original_entrypoint": "/sbin/tini -- /usr/local/bin/docker-entrypoint.sh",
+    "quirks": true,
+    "security_rating": 5,
+    "version_fixation": true,
+    "long_description": "![Logo](icon.png)\n\n# dockhand\n\nPortainer Slayer ;-)\n\nThis is my Test Addon for HAOS-Addon-Converter",
+    "startup_script": "#!/bin/sh\necho \"test\""
+}

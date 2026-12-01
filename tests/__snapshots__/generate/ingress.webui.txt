@@ -1,0 +1,66 @@
+{
+    "arch": [
+        "amd64",
+        "aarch64"
+    ],
+    "backup": "hot",
+    "boot": "auto",
+    "description": "Shown in the side panel",
+    "environment": {
+        "HAOS_CONVERTER_BASHIO_VERSION": "0.17.5"
+    },
+    "ingress": true,
+    "ingress_entry": "/ui/",
+    "ingress_port": 8080,
+    "ingress_stream": true,
+    "map": [
+        {
+            "type": "share",
+            "read_only": false
+        },
+        {
+            "type": "ssl",
+            "read_only": true
+        },
+        {
+            "type": "homeassistant_config",
+            "read_only": true,
+            "path": "/ha"
+        }
+    ],
+    "name": "Ingress App",
+    "panel_admin": false,
+    "panel_icon": "mdi:web",
+    "panel_title": "Web App",
+    "slug": "ingress_app",
+    "startup": "application",
+    "timeout": 30,
+    "url": "https://example.com",
+    "version": "1.0.0",
+    "watchdog": "http://[HOST]:[PORT:8080]/health",
+    "env_vars": [
+        {
+            "key": "HAOS_CONVERTER_BASHIO_VERSION",
+            "value": "0.17.5",
+            "editable": false
+        }
+    ],
+    "filename": "apparmor.txt",
+    "image": "example/webapp",
+    "image_tag": "1.2.3",
+    "image_url": "https://hub.docker.com/r/example/webapp",
+    "icon_file": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+    "has_local_icon": false,
+    "allow_user_env": false,
+    "auto_update": false,
+    "bashio_version": null,
+    "detected_pm": "unknown",
+    "has_startup_script": false,
+    "original_cmd": null,
+    "quirks": false,
+    "security_rating": 7,
+    "version_fixation": false,
+    "original_entrypoint": null,
+    "long_description": null,
+    "startup_script": ""
+}

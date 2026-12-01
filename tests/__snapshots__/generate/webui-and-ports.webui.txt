@@ -1,0 +1,54 @@
+{
+    "arch": [
+        "amd64",
+        "aarch64"
+    ],
+    "boot": "manual",
+    "description": "Opened via web UI link",
+    "environment": {
+        "HAOS_CONVERTER_BASHIO_VERSION": "0.17.5"
+    },
+    "host_network": true,
+    "name": "Webui App",
+    "ports": {
+        "8080/tcp": 18080,
+        "5353/udp": null
+    },
+    "ports_description": {
+        "8080/tcp": "Web interface"
+    },
+    "privileged": [
+        "NET_ADMIN"
+    ],
+    "slug": "webui_app",
+    "startup": "application",
+    "tmpfs": true,
+    "usb": true,
+    "version": "1.0.0",
+    "webui": "https://[HOST]:[PORT:8080]/admin",
+    "env_vars": [
+        {
+            "key": "HAOS_CONVERTER_BASHIO_VERSION",
+            "value": "0.17.5",
+            "editable": false
+        }
+    ],
+    "filename": "apparmor.txt",
+    "image": "example/webapp",
+    "image_tag": "1.2.3",
+    "image_url": "https://hub.docker.com/r/example/webapp",
+    "icon_file": null,
+    "has_local_icon": false,
+    "allow_user_env": false,
+    "auto_update": false,
+    "bashio_version": null,
+    "detected_pm": "unknown",
+    "has_startup_script": false,
+    "original_cmd": null,
+    "quirks": false,
+    "security_rating": 3,
+    "version_fixation": false,
+    "original_entrypoint": null,
+    "long_description": null,
+    "startup_script": ""
+}

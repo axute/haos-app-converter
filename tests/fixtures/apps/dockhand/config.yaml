@@ -1,0 +1,31 @@
+name: dockhand
+version: 1.0.17
+slug: dockhand
+description: 'Portainer Slayer'
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+url: 'https://dockhand.pro/manual/'
+tmpfs: true
+backup: hot
+timeout: 20
+watchdog: 'http://[HOST]:[PORT:3000]/'
+environment:
+  HAOS_CONVERTER_BASHIO_VERSION: 0.17.5
+  HAOS_CONVERTER_PM: apk
+  DATA_DIR: /data
+webui: 'http://[HOST]:[PORT:3000]/'
+ports:
+  3000/tcp: null
+map:
+  - type: config
+    read_only: false
+options:
+  SKIP_DF_COLLECTION: 'false'
+  env_vars: []
+schema:
+  SKIP_DF_COLLECTION: 'str?'
+  env_vars:
+    - str

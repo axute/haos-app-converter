@@ -1,0 +1,167 @@
+<?php
+
+namespace Tests\Unit;
+
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\AppTestCase;
+
+class ConfigTest extends AppTestCase
+{
+    private static int $counter = 0;
+
+    private static function newConfig()
+    {
+        return self::createApp('config_' . ++self::$counter)->config;
+    }
+
+    public static function securityRatings(): array
+    {
+        return [
+            'base'                          => [[], 5],
+            'ingress'                       => [['ingress' => true], 7],
+            'auth_api'                      => [['auth_api' => true], 6],
+            'ingress overrides auth_api'    => [['ingress' => true, 'auth_api' => true], 7],
+            'custom apparmor profile'       => [['apparmor' => 'my_profile'], 6],
+            'apparmor disabled'             => [['apparmor' => false], 4],
+            'apparmor enabled'              => [['apparmor' => true], 5],
+            'privileged SYS_ADMIN'          => [['privileged' => ['SYS_ADMIN']], 4],
+            'privileged counted once'       => [['privileged' => ['SYS_ADMIN', 'NET_ADMIN']], 4],
+            'harmless privilege'            => [['privileged' => ['SYS_TIME']], 5],
+            'kernel_modules'                => [['kernel_modules' => true], 4],
+            'privileged and kernel_modules' => [['privileged' => ['SYS_ADMIN'], 'kernel_modules' => true], 4],
+            'hassio_role manager'           => [['hassio_role' => 'manager'], 4],
+            'hassio_role admin'             => [['hassio_role' => 'admin'], 3],
+            'host_network'                  => [['host_network' => true], 4],
+            'host_pid'                      => [['host_pid' => true], 3],
+            'host_uts with SYS_ADMIN'       => [['host_uts' => true, 'privileged' => ['SYS_ADMIN']], 3],
+            'host_uts alone'                => [['host_uts' => true], 5],
+            'full_access'                   => [['ingress' => true, 'full_access' => true], 1],
+            'docker_api'                    => [['ingress' => true, 'docker_api' => true], 1],
+            // HA begrenzt die Skala auf 1–6, getSecurityRating() klemmt aber nicht
+            'can drop below 1'              => [['apparmor' => false, 'privileged' => ['SYS_ADMIN'], 'hassio_role' => 'admin', 'host_network' => true, 'host_pid' => true, 'host_uts' => true], -3],
+        ];
+    }
+
+    #[DataProvider('securityRatings')]
+    public function testSecurityRating(array $settings, int $expected): void
+    {
+        $config = self::newConfig();
+        foreach ($settings as $key => $value) {
+            $config->{$key} = $value;
+        }
+
+        $this->assertSame($expected, $config->getSecurityRating());
+    }
+
+    public function testGenerateWebui(): void
+    {
+        $config = self::newConfig();
+
+        $config->generateWebui(3000);
+        $this->assertSame('http://[HOST]:[PORT:3000]/', $config->webui);
+
+        $config->generateWebui(8443, '/admin', 'https');
+        $this->assertSame('https://[HOST]:[PORT:8443]/admin', $config->webui);
+
+        $config->generateWebui(null);
+        $this->assertNull($config->webui);
+    }
+
+    public function testGenerateWebuiRejectsUnknownProtocol(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        self::newConfig()->generateWebui(80, '/', 'ftp');
+    }
+
+    public function testBootAndBackupValidation(): void
+    {
+        $config = self::newConfig();
+
+        $config->setBoot('manual');
+        $this->assertSame('manual', $config->boot);
+
+        $config->setBackup('cold');
+        $this->assertSame('cold', $config->backup);
+        $config->setBackup('disabled');
+        $this->assertNull($config->backup);
+
+        $this->expectException(InvalidArgumentException::class);
+        $config->setBoot('sometimes');
+    }
+
+    public function testInvalidBackupThrows(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        self::newConfig()->setBackup('warm');
+    }
+
+    public function testSetupAndRemoveIngress(): void
+    {
+        $config = self::newConfig();
+        $config->name = 'My App';
+
+        $config->setupIngress();
+        $this->assertTrue($config->ingress);
+        $this->assertSame(80, $config->ingress_port);
+        $this->assertFalse($config->ingress_stream);
+        $this->assertSame('/', $config->ingress_entry);
+        $this->assertSame('My App', $config->panel_title);
+        $this->assertSame('mdi:link-variant', $config->panel_icon);
+        $this->assertTrue($config->panel_admin);
+
+        $config->removeIngress();
+        foreach (['ingress', 'ingress_port', 'ingress_stream', 'ingress_entry', 'panel_title', 'panel_icon', 'panel_admin'] as $key) {
+            $this->assertFalse(isset($config->{$key}), "$key should be removed");
+        }
+    }
+
+    public function testPortsOptionsAndEnvironment(): void
+    {
+        $config = self::newConfig();
+
+        $config->addPort(8080, 80, description: 'Web');
+        $config->addPort(5353, null, 'udp');
+        $config->addOption('LEVEL', 'info', 'str?');
+        $config->addEnvironment('TZ', 'UTC');
+
+        $this->assertSame(['8080/tcp' => 80, '5353/udp' => null], $config->ports);
+        $this->assertSame(['8080/tcp' => 'Web'], $config->ports_description);
+        $this->assertSame(['LEVEL' => 'info'], $config->options);
+        $this->assertSame(['LEVEL' => 'str?'], $config->schema);
+        $this->assertSame(['TZ' => 'UTC'], $config->environment);
+    }
+
+    public function testJsonSerializeDropsEmptyAndFalseValues(): void
+    {
+        $config = self::newConfig();
+        $config->setData([
+            'name'        => 'App',
+            'url'         => '',
+            'timeout'     => 0,
+            'environment' => [],
+            'ingress'     => false,
+            'ingress_port' => 80,
+            'tmpfs'       => false,
+            'usb'         => false,
+            'gpio'        => true,
+            'apparmor'    => false,
+            'ports'       => [],
+            'ports_description' => ['80/tcp' => 'x'],
+        ]);
+
+        $this->assertSame(['gpio' => true, 'name' => 'App'], $config->jsonSerialize());
+    }
+
+    public function testSetVersionFromTag(): void
+    {
+        $config = self::newConfig();
+        $config->version = '1.0.0';
+
+        $config->setVersionFromTag('latest');
+        $this->assertSame('1.0.0', $config->version);
+
+        $config->setVersionFromTag('v2.3.4');
+        $this->assertSame('2.3.4', $config->version);
+    }
+}

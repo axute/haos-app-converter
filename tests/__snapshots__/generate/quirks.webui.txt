@@ -1,0 +1,69 @@
+{
+    "arch": [
+        "amd64",
+        "aarch64"
+    ],
+    "boot": "auto",
+    "description": "Startup script and editable env vars",
+    "environment": {
+        "HAOS_CONVERTER_BASHIO_VERSION": "0.16.2",
+        "STATIC_VAR": "fixed"
+    },
+    "gpio": true,
+    "map": [
+        {
+            "type": "media",
+            "read_only": false
+        }
+    ],
+    "name": "Quirks App",
+    "options": {
+        "EDITABLE_VAR": "change me",
+        "env_vars": []
+    },
+    "schema": {
+        "EDITABLE_VAR": "str?",
+        "env_vars": [
+            "str"
+        ]
+    },
+    "slug": "quirks_app",
+    "startup": "application",
+    "version": "1.0.0",
+    "webui": "http://[HOST]:[PORT:8080]/",
+    "env_vars": [
+        {
+            "key": "HAOS_CONVERTER_BASHIO_VERSION",
+            "value": "0.16.2",
+            "editable": false
+        },
+        {
+            "key": "STATIC_VAR",
+            "value": "fixed",
+            "editable": false
+        },
+        {
+            "key": "EDITABLE_VAR",
+            "value": "change me",
+            "editable": true
+        }
+    ],
+    "filename": "apparmor.txt",
+    "image": "example/webapp",
+    "image_tag": "1.2.3",
+    "image_url": "https://hub.docker.com/r/example/webapp",
+    "icon_file": null,
+    "has_local_icon": false,
+    "allow_user_env": true,
+    "auto_update": false,
+    "bashio_version": "0.16.2",
+    "detected_pm": "unknown",
+    "has_startup_script": true,
+    "original_cmd": "webapp --serve",
+    "quirks": true,
+    "security_rating": 5,
+    "version_fixation": false,
+    "original_entrypoint": "/docker-entrypoint.sh",
+    "long_description": "# Quirks App\n\nLong description.",
+    "startup_script": "#!/bin/sh\necho 'starting'"
+}

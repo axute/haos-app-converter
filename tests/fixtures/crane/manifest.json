@@ -1,0 +1,24 @@
+{
+    "example/webapp:1.2.3": [
+        "amd64",
+        "aarch64"
+    ],
+    "example/plain:latest": [
+        "amd64"
+    ],
+    "fnsys/dockhand:v1.0.17": [
+        "amd64",
+        "aarch64"
+    ],
+    "alpine:latest": [
+        "amd64",
+        "aarch64"
+    ],
+    "fnsys/dockhand:v1.0.18": [
+        "amd64",
+        "aarch64"
+    ],
+    "ghcr.io/user/app:2.1.0": [
+        "aarch64"
+    ]
+}
