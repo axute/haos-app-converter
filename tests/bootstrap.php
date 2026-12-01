@@ -17,9 +17,12 @@ require_once __DIR__ . '/../vendor/autoload.php';
 const TEST_FIXTURES_DIR = __DIR__ . '/fixtures';
 const TEST_SNAPSHOTS_DIR = __DIR__ . '/__snapshots__';
 
-$dataDir = str_replace('\\', '/', sys_get_temp_dir()) . '/haos-converter-tests-' . getmypid();
-if (is_dir($dataDir)) {
-    Remover::recursiveRmdir($dataDir);
+$tempDir = str_replace('\\', '/', sys_get_temp_dir());
+$dataDir = $tempDir . '/haos-converter-tests-' . getmypid();
+// Reste früherer Läufe entfernen: RepositoryYaml speichert sich im Destruktor, und der läuft erst nach der
+// Shutdown-Funktion unten – dadurch entsteht das gerade gelöschte Verzeichnis mit repository.yaml neu
+foreach (glob($tempDir . '/haos-converter-tests-*', GLOB_ONLYDIR) as $previousRun) {
+    Remover::recursiveRmdir($previousRun);
 }
 mkdir($dataDir . '/.cache', 0777, true);
 foreach (glob(TEST_FIXTURES_DIR . '/crane/*.json') as $cacheFile) {

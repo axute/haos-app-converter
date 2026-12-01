@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\View;
+use App\Tools\Converter;
 use App\Tools\Logger;
 use Psr\Http\Message\MessageInterface;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -34,7 +35,7 @@ abstract class ControllerAbstract
     {
         if($message instanceof Throwable) {
             Logger::error("UI Error", $message);
-            if(getenv('HAOS_DEBUG') !== null && in_array(getenv('HAOS_DEBUG'), ['true', true, '1',1], true)) {
+            if (Converter::isDebug()) {
                 $message = (string)$message;
             } else {
                 $message = $message->getMessage();

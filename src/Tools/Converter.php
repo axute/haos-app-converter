@@ -11,6 +11,14 @@ class Converter
     public const string PUBLIC_IMAGE_NAME = 'ghcr.io/axute/haos-app-converter';
     public const string SLUG = 'haos_app_converter';
 
+    /**
+     * HAOS_DEBUG=1 (oder true): Fehlerantworten enthalten Details wie Datei, Zeile und Stacktrace.
+     */
+    public static function isDebug(): bool
+    {
+        return in_array(getenv('HAOS_DEBUG'), ['1', 'true'], true);
+    }
+
     public static function getTags(): array
     {
         return Crane::i(self::PUBLIC_IMAGE_NAME)->getTags();
