@@ -125,12 +125,7 @@ class AppArmorTxt extends FileAbstract
                 $customPath = $map['path'] ?? null;
 
                 // Zielverzeichnis im Container bestimmen
-                $targetPath = $customPath ?: match($type) {
-                    'homeassistant_config' => '/config',
-                    'addon_config' => '/config',
-                    'all_addon_configs' => '/config',
-                    default => '/' . $type,
-                };
+                $targetPath = $customPath ?: (Defaults::MAP_MOUNT_POINTS[$type] ?? '/' . $type);
 
                 $targetPath = rtrim($targetPath, '/');
                 $perms = $readOnly ? 'r' : 'rwk';

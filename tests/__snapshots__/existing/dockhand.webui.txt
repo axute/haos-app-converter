@@ -13,8 +13,9 @@
     },
     "map": [
         {
-            "type": "config",
-            "read_only": false
+            "type": "homeassistant_config",
+            "read_only": false,
+            "path": "/config"
         }
     ],
     "name": "dockhand",

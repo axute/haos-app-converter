@@ -325,6 +325,10 @@ abstract class Config extends FileAbstract
     public function getForWebUi(): array
     {
         $data = $this->jsonSerialize();
+        if (isset($data['map'])) {
+            // Das Formular kennt "config" nicht mehr – als homeassistant_config mit Pfad /config anzeigen
+            $data['map'] = array_map(self::migrateMapEntry(...), $data['map']);
+        }
         $envVars = [];
         foreach ($this->environment ?? [] as $key => $value) {
             $envVars[] = [
@@ -462,7 +466,8 @@ abstract class Config extends FileAbstract
     {
         $this->map = null;
         foreach ($mapEntries as $map) {
-            $type = $map['folder'] ?? $map['type'];
+            $map = self::migrateMapEntry(['type' => $map['folder'] ?? $map['type']] + $map);
+            $type = $map['type'];
             if (in_array($type, Defaults::MAPPINGS) === false) {
                 continue;
             }
@@ -492,5 +497,20 @@ abstract class Config extends FileAbstract
             );
         }
         return $this;
+    }
+
+    /**
+     * Altes "config"-Mapping auf homeassistant_config umstellen, ohne den Einhängepunkt /config zu ändern.
+     */
+    public static function migrateMapEntry(array $map): array
+    {
+        if (($map['type'] ?? null) !== Defaults::MAP_TYPE_LEGACY_CONFIG) {
+            return $map;
+        }
+        $map['type'] = 'homeassistant_config';
+        if (empty($map['path'])) {
+            $map['path'] = Defaults::MAP_LEGACY_CONFIG_PATH;
+        }
+        return $map;
     }
 }

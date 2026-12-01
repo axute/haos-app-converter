@@ -61,6 +61,26 @@ class ConfigYaml
     ];
     public const string WEBUI_PATH = '/';
     public const string VERSION = '1.0.0';
+    // Altes "config" hängt die HA-Konfiguration unter /config ein – Ersatz ist homeassistant_config mit diesem Pfad
+    public const string MAP_TYPE_LEGACY_CONFIG = 'config';
+    public const string MAP_LEGACY_CONFIG_PATH = '/config';
+    // Einhängepunkte im Container ohne eigenen "path", siehe
+    // https://contributors.home-assistant.io/apps/reference/configuration/ (Abschnitt "Folders")
+    public const array MAP_MOUNT_POINTS = [
+        'homeassistant_config' => '/homeassistant',
+        'addon_config'         => '/config',
+        'app_config'           => '/config',
+        'all_addon_configs'    => '/addon_configs',
+        'all_app_configs'      => '/app_configs',
+        'addons'               => '/addons',
+        'local_apps'           => '/local_apps',
+        'config'               => '/config',
+        'ssl'                  => '/ssl',
+        'share'                => '/share',
+        'media'                => '/media',
+        'backup'               => '/backup',
+        'data'                 => '/data',
+    ];
     public const array MAPPINGS = [
         'addon_config',
         'addons',

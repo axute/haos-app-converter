@@ -329,7 +329,9 @@ export async function editApp(slug, easyMDE, startupScriptEditor, toggleEditable
         if (app.map && app.map.length > 0) {
             app.map.forEach(m => {
                 if (typeof m === 'object' && m !== null) {
-                    addMapMapping(m.type || m.folder, m.readOnly ? 'ro' : (m.mode || 'rw'), m.path || '');
+                    // Backend liefert read_only; ohne Angabe ist HA-Standard schreibgeschützt
+                    const mode = m.mode || ((m.read_only ?? true) ? 'ro' : 'rw');
+                    addMapMapping(m.type || m.folder, mode, m.path || '');
                 }
             });
         }
