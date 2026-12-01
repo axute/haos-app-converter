@@ -31,7 +31,7 @@ class App implements ArchiveAwareInterface
     use ArchiveAwareTrait;
 
     // Zeichen, die Home Assistant in App-Slugs erlaubt (z.B. "stirling-pdf", "IT-Tools")
-    public const string SLUG_PATTERN = '/^[A-Za-z0-9._-]+$/';
+    public const string SLUG_PATTERN = '/^[A-Za-z0-9._-]+$/D';
 
     public readonly Dockerfile $dockerfile;
     public readonly Config $config;

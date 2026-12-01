@@ -31,7 +31,9 @@ class DataFolder implements ArchiveInterface
                     $files[] = $file->getPathname();
                 }
             }
-            $this->files = array_values(array_map(fn($file) => str_replace(rtrim($filename, '/') . '/', '', $file), $files));
+            // Windows liefert Backslashes – Einträge immer relativ und mit "/" ablegen
+            $basePath = rtrim(str_replace('\\', '/', $filename), '/') . '/';
+            $this->files = array_values(array_map(fn($file) => str_replace($basePath, '', str_replace('\\', '/', $file)), $files));
             $this->numFiles = sizeof($this->files);
             return true;
         }
