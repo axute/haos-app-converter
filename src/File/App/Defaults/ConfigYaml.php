@@ -4,10 +4,15 @@ namespace App\File\App\Defaults;
 
 class ConfigYaml
 {
+    // Laut HA-Doku: auto (Standard), manual, manual_only
     public const array _BOOT_OPTIONS = [
         'auto',
         'manual',
-        'disabled'
+        'manual_only'
+    ];
+    // Ältere Converter-Werte, die HA nicht kennt – "disabled" kommt "nie automatisch starten" am nächsten
+    public const array BOOT_LEGACY_VALUES = [
+        'disabled' => 'manual_only',
     ];
     public const array ARCH = [
         'aarch64',
@@ -26,12 +31,13 @@ class ConfigYaml
     public const string MAP_TYPE = 'type';
     public const string MAP_READ_ONLY = 'read_only';
     public const string MAP_PATH = 'path';
+    // Laut HA-Doku gibt es nur hot (Standard ohne Angabe) und cold – Backups lassen sich nicht abschalten.
+    // "disabled" (ältere Converter-Versionen) und null lassen den Key weg, HA sichert dann hot
     const array _BACKUP_OPTIONS = [
         'hot',
         'cold',
-        'disabled',
-        null
     ];
+    public const string BACKUP_LEGACY_DISABLED = 'disabled';
     public const array _POSSIBLE_FEATURE_FLAGS = [
         'host_network',
         'host_ipc',

@@ -172,17 +172,11 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label">Backup Support</label>
+                            <label class="form-label">Backup Mode</label>
                             <div class="form-check">
-                                <input class="form-check-input" type="radio" name="backup" id="backup_disabled" value="disabled" checked>
-                                <label class="form-check-label" for="backup_disabled">
-                                    <strong>Disabled</strong> - No backup support for this app.
-                                </label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="backup" id="backup_hot" value="hot">
+                                <input class="form-check-input" type="radio" name="backup" id="backup_hot" value="hot" checked>
                                 <label class="form-check-label" for="backup_hot">
-                                    <strong>Hot Backup</strong> - The app continues to run during the backup. Data must be in a consistent state on disk.
+                                    <strong>Hot Backup</strong> (Home Assistant default) - The app continues to run during the backup. Data must be in a consistent state on disk.
                                 </label>
                             </div>
                             <div class="form-check">
@@ -191,6 +185,7 @@
                                     <strong>Cold Backup</strong> - The app is stopped before the backup and restarted afterwards. Safer for databases.
                                 </label>
                             </div>
+                            <div class="form-text">Home Assistant always includes apps in backups, there is no option to turn this off.</div>
                         </div>
 
                         <div class="mb-4">

@@ -136,7 +136,8 @@ abstract class Config extends FileAbstract
 
     public function setBoot(string $boot): static
     {
-        if (!in_array($boot, Defaults::_BOOT_OPTIONS)) {
+        $boot = Defaults::BOOT_LEGACY_VALUES[$boot] ?? $boot;
+        if (!in_array($boot, Defaults::_BOOT_OPTIONS, true)) {
             throw new InvalidArgumentException('Invalid boot mode: ' . var_export($boot, true));
         }
         $this->boot = $boot;
@@ -262,12 +263,12 @@ abstract class Config extends FileAbstract
 
     public function setBackup(?string $backup): static
     {
-        if (!in_array($backup, Defaults::_BACKUP_OPTIONS, true)) {
-            throw new InvalidArgumentException('Invalid backup mode: ' . var_export($backup, true));
-        }
-        if ($backup === null || $backup === 'disabled') {
+        if ($backup === null || $backup === Defaults::BACKUP_LEGACY_DISABLED) {
             $this->backup = null;
             return $this;
+        }
+        if (!in_array($backup, Defaults::_BACKUP_OPTIONS, true)) {
+            throw new InvalidArgumentException('Invalid backup mode: ' . var_export($backup, true));
         }
         $this->backup = $backup;
         return $this;
@@ -280,8 +281,11 @@ abstract class Config extends FileAbstract
         if (empty($this->url)) {
             unset($this->url);
         }
-        if (empty($this->backup)) {
+        if (empty($this->backup) || $this->backup === Defaults::BACKUP_LEGACY_DISABLED) {
             unset($this->backup);
+        }
+        if (is_string($this->boot) && isset(Defaults::BOOT_LEGACY_VALUES[$this->boot])) {
+            $this->boot = Defaults::BOOT_LEGACY_VALUES[$this->boot];
         }
         if ((int)$this->timeout <= 0) {
             unset($this->timeout);
@@ -487,10 +491,33 @@ abstract class Config extends FileAbstract
             $this->addMap(
                 type: $type,
                 readOnly: $readOnly,
-                path: $map['path'] ?? null
+                path: is_string($map['path'] ?? null) ? trim($map['path']) : null
             );
         }
+        self::assertValidMapPaths($this->map ?? []);
         return $this;
+    }
+
+    /**
+     * Laut HA-Doku darf "path" nicht leer sein, nicht "/" und nicht doppelt vorkommen – sonst überspringt
+     * der Supervisor die ganze App. Leere Pfade lässt addMap() bereits weg.
+     */
+    public static function assertValidMapPaths(array $mapEntries): void
+    {
+        $seen = [];
+        foreach ($mapEntries as $map) {
+            if (!isset($map[Defaults::MAP_PATH])) {
+                continue;
+            }
+            $path = rtrim($map[Defaults::MAP_PATH], '/');
+            if ($path === '') {
+                throw new InvalidArgumentException("Folder mapping '{$map[Defaults::MAP_TYPE]}': path '/' is not allowed");
+            }
+            if (isset($seen[$path])) {
+                throw new InvalidArgumentException("Folder mappings '{$seen[$path]}' and '{$map[Defaults::MAP_TYPE]}' use the same path '$path'");
+            }
+            $seen[$path] = $map[Defaults::MAP_TYPE];
+        }
     }
 
     protected function setPortEntries(array $portEntries): static

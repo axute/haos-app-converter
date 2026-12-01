@@ -101,6 +101,23 @@ class ErrorHandlingTest extends TestCase
         $this->assertSame("Invalid slug '..'", self::json($response)['message']);
     }
 
+    public function testInvalidMapPathIsShownToTheUser(): void
+    {
+        $request = (new ServerRequestFactory())->createServerRequest('POST', '/apps/generate')
+            ->withHeader('Content-Type', 'application/json');
+        $request->getBody()->write(json_encode([
+            'name'  => 'Root Path',
+            'image' => 'example/plain',
+            'map'   => [['folder' => 'share', 'mode' => 'rw', 'path' => '/']],
+        ]));
+
+        $response = Application::create()->handle($request);
+
+        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame("Folder mapping 'share': path '/' is not allowed", self::json($response)['message']);
+        $this->assertFileDoesNotExist(App::getDataDir() . '/root_path/config.yaml');
+    }
+
     public function testRegularRouteStillWorks(): void
     {
         $response = self::request(Application::create(), 'GET', '/settings');

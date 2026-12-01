@@ -276,16 +276,9 @@ export async function editApp(slug, easyMDE, startupScriptEditor, toggleEditable
         }
     }
 
-    const backupDisabled = document.getElementById('backup_disabled');
-    if (backupDisabled) backupDisabled.checked = true;
-
-    if (app.backup === 'hot') {
-        const backupHot = document.getElementById('backup_hot');
-        if (backupHot) backupHot.checked = true;
-    } else if (app.backup === 'cold') {
-        const backupCold = document.getElementById('backup_cold');
-        if (backupCold) backupCold.checked = true;
-    }
+    // Ohne backup-Key sichert Home Assistant "hot" – das Formular zeigt genau das an
+    const backupRadio = document.getElementById(app.backup === 'cold' ? 'backup_cold' : 'backup_hot');
+    if (backupRadio) backupRadio.checked = true;
 
     const tmpfsCheckbox = document.getElementById('tmpfs');
     if (tmpfsCheckbox) tmpfsCheckbox.checked = app.tmpfs || false;

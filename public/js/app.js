@@ -312,7 +312,7 @@ async function toggleAppInfo(slug) {
             const mapList = (a.map || []).map(m => m.type || m.folder).join(', ');
             const envVars = (a.env_vars || []).slice(0, 5).map(e => `<code>${e.key}</code>`).join(', ');
             const envMore = (a.env_vars || []).length > 5 ? ` … (+${(a.env_vars || []).length - 5} weitere)` : '';
-            const backup = a.backup ? a.backup : 'disabled';
+            const backup = a.backup ? a.backup : 'hot (default)';
             const quirks = a.quirks ? 'Ja' : 'Nein';
             const allowUserEnv = a.allow_user_env ? 'Ja' : 'Nein';
 
