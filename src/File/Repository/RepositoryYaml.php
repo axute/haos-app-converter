@@ -6,9 +6,14 @@ use App\File\FileAbstract;
 use App\File\Traits\DataTrait;
 use App\File\Traits\TypeYamlTrait;
 use App\Repository;
+use App\Tools\Converter;
 use App\Tools\Webform;
 
 /**
+ * repository.yaml des Datenverzeichnisses – Home Assistant lädt das Repository nur mit gültiger Datei ("name" ist Pflicht).
+ *
+ * Gespeichert wird nur ausdrücklich (saveFileContent, ensureExists) – Lesen ändert die Datei nie.
+ *
  * @property string $name
  * @property string|null $maintainer
  * @property string|null $url
@@ -27,17 +32,25 @@ class RepositoryYaml extends FileAbstract
         return $instance;
     }
 
-
+    /**
+     * Reihenfolge der vorhandenen Datei bleibt erhalten, neue Keys kommen ans Ende.
+     */
     public function jsonSerialize(): array
     {
-        $data = $this->getData();
-        ksort($data);
-        return $data;
+        return $this->getData();
     }
 
-    public function __destruct()
+    /**
+     * Legt eine gültige repository.yaml mit Standardwerten an, falls noch keine existiert (z.B. bei der ersten App).
+     */
+    public function ensureExists(): static
     {
-        $this->saveFileContent();
+        if ($this->isFile() || !empty($this->name)) {
+            return $this;
+        }
+        $this->name = Converter::DEFAULT_REPOSITORY_NAME;
+        $this->maintainer = $this->maintainer ?? Converter::NAME;
+        return $this->saveFileContent();
     }
 
     public function getFilename(): string

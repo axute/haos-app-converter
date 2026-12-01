@@ -16,7 +16,6 @@ use App\File\App\ReadmeMd;
 use App\File\App\RunSh;
 use App\File\App\StartSh;
 use App\File\FileAbstract;
-use App\File\Repository\RepositoryYaml;
 use App\Interfaces\ArchiveAwareInterface;
 use App\Interfaces\ArchiveInterface;
 use App\Tools\Archive\ArchiveAwareTrait;
@@ -36,7 +35,6 @@ class App implements ArchiveAwareInterface
     public readonly Dockerfile $dockerfile;
     public readonly Config $config;
     public readonly MetadataJson $metadataJson;
-    public readonly RepositoryYaml $repositoryYaml;
     public readonly IconPng $iconPng;
     public readonly LogoPng $logoPng;
     public readonly RunSh $runSh;

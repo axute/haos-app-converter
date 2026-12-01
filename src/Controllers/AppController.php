@@ -103,6 +103,7 @@ class AppController extends ControllerAbstract
                 return self::errorMessage($response, 'Either slug or name is required');
             }
             $app->update($data)->save();
+            RepositoryYaml::instance()->ensureExists();
             return self::success($response, [
                 'status' => 'success',
                 'slug'   => $app->slug,
@@ -171,6 +172,7 @@ class AppController extends ControllerAbstract
                 }
             }
             $var->config->saveFileContent();
+            RepositoryYaml::instance()->ensureExists();
 
             return self::success($response, [
                 'status' => 'success',
