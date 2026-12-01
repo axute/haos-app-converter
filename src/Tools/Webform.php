@@ -93,7 +93,7 @@ class Webform
         if ($image === null) {
             return null;
         }
-        return explode(':', $image, 2)[1];
+        return ImageReference::split($image)[1];
     }
 
     public function extractFullDockerImageName(): ?string
@@ -105,15 +105,11 @@ class Webform
         if (empty($image)) {
             return null;
         }
-        $imageParts = explode(':', $image, 2);
-        if (count($imageParts) === 1) {
-            if (isset($this->image_tag)) {
-                $imageParts[1] = $this->image_tag;
-            } else {
-                $imageParts[1] = 'latest';
-            }
+        [$name, $tag] = ImageReference::split($image);
+        if ($tag === null) {
+            $tag = isset($this->image_tag) ? $this->image_tag : 'latest';
         }
-        return implode(':', $imageParts);
+        return $name . ':' . $tag;
     }
 
     public function isQuirks(): bool

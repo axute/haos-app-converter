@@ -23,13 +23,9 @@ class Crane implements Stringable
 
     public function __construct(string $fullImage)
     {
-        if (str_contains($fullImage, ':')) {
-            [
-                $this->image,
-                $this->image_tag
-            ] = explode(':', $fullImage, 2);
-        } else {
-            $this->image = $fullImage;
+        [$this->image, $tag] = ImageReference::split($fullImage);
+        if ($tag !== null) {
+            $this->image_tag = $tag;
         }
         $this->load();
     }

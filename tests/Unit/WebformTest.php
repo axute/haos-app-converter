@@ -16,7 +16,9 @@ class WebformTest extends TestCase
             'separate image_tag'       => [['image' => 'nginx', 'image_tag' => '1.25'], 'nginx:1.25', '1.25'],
             'tag in image wins'        => [['image' => 'nginx:1.25', 'image_tag' => '2.0'], 'nginx:1.25', '1.25'],
             'defaults to latest'       => [['image' => 'ghcr.io/user/app'], 'ghcr.io/user/app:latest', 'latest'],
-            'registry with port'       => [['image' => 'registry:5000/app'], 'registry:5000/app', '5000/app'],
+            'registry with port'       => [['image' => 'registry:5000/app'], 'registry:5000/app:latest', 'latest'],
+            'registry port and tag'    => [['image' => 'registry:5000/app:1.0'], 'registry:5000/app:1.0', '1.0'],
+            'registry port image_tag'  => [['image' => 'registry:5000/app', 'image_tag' => '2.0'], 'registry:5000/app:2.0', '2.0'],
             'missing image'            => [[], null, null],
             'empty image'              => [['image' => ''], null, null],
         ];

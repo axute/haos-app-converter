@@ -4,6 +4,7 @@ namespace App\File\App;
 
 use App\File\App\Defaults\Dockerfile as Defaults;
 use App\File\FileAbstract;
+use App\Tools\ImageReference;
 use App\Tools\Webform;
 
 class Dockerfile extends FileAbstract
@@ -27,14 +28,9 @@ class Dockerfile extends FileAbstract
                 $this->needRunSh = true;
             }
             if (preg_match('/^FROM\s+(.+)$/m', $content, $matches)) {
-                $fullImage = trim($matches[1]);
-                if (str_contains($fullImage, ':')) {
-                    [
-                        $this->image,
-                        $this->image_tag
-                    ] = explode(':', $fullImage, 2);
-                } else {
-                    $this->image = $fullImage;
+                [$this->image, $tag] = ImageReference::split(trim($matches[1]));
+                if ($tag !== null) {
+                    $this->image_tag = $tag;
                 }
             }
         }
@@ -65,16 +61,9 @@ class Dockerfile extends FileAbstract
 
     public function setImage(string $image, ?string $image_tag = null): static
     {
-        $imageParts = explode(':', $image, 2);
-        if (count($imageParts) === 1) {
-            if (!empty($image_tag)) {
-                $imageParts[1] = $image_tag;
-            } else {
-                $imageParts[1] = Defaults::IMAGE_TAG;
-            }
-        }
-        $this->image = $imageParts[0];
-        $this->image_tag = $imageParts[1];
+        [$name, $tag] = ImageReference::split($image);
+        $this->image = $name;
+        $this->image_tag = $tag ?? (empty($image_tag) ? Defaults::IMAGE_TAG : $image_tag);
         $this->saveFileContent();
         return $this;
     }
@@ -86,9 +75,8 @@ class Dockerfile extends FileAbstract
         $this->needRunSh = $webform->isQuirks();
         $image = $webform->extractFullDockerImageName();
         if ($image !== null) {
-            $imageParts = explode(':', $image, 2);
-            $this->image = $imageParts[0];
-            $this->image_tag = $imageParts[1] ?? null;
+            [$this->image, $tag] = ImageReference::split($image);
+            $this->image_tag = $tag ?? Defaults::IMAGE_TAG;
         }
         return $this->saveFileContent();
     }

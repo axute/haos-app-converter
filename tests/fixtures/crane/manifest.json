@@ -20,5 +20,9 @@
     ],
     "ghcr.io/user/app:2.1.0": [
         "aarch64"
+    ],
+    "registry.local:5000/team/app:2.1.0": [
+        "amd64",
+        "aarch64"
     ]
 }

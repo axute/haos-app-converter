@@ -111,5 +111,17 @@
                 "/app"
             ]
         }
+    },
+    "registry.local:5000/team/app:2.1.0": {
+        "architecture": "amd64",
+        "os": "linux",
+        "config": {
+            "Entrypoint": [
+                "/entry"
+            ],
+            "Cmd": [
+                "serve"
+            ]
+        }
     }
 }
