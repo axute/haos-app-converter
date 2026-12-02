@@ -564,6 +564,9 @@ export function getPrivileged() {
 
 export async function handleConverterSubmit(easyMDE, startupScriptEditor) {
     const data = {
+        // Beim Bearbeiten der Slug der App, sonst leer – das Backend leitet ihn dann aus dem Namen ab.
+        // Ohne ihn würde eine umbenannte App als neue App gespeichert.
+        slug: document.getElementById('form_slug') ? document.getElementById('form_slug').value : '',
         name: document.getElementById('name').value,
         description: document.getElementById('description').value,
         long_description: easyMDE ? easyMDE.value() : '',

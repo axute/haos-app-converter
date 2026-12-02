@@ -21,6 +21,7 @@
 - `tests/Unit/` testet einzelne Klassen, `tests/Snapshot/` vergleicht erzeugte App-Dateien mit Referenzen in `tests/__snapshots__/`, `tests/Http/` schickt Requests durch die echte Slim-App (`Application::create()->handle()`)
 - Snapshots nach gewollten Änderungen am Generator neu schreiben: `UPDATE_SNAPSHOTS=1` setzen, Tests laufen lassen und den Diff in `tests/__snapshots__/` prüfen
 - Frontend-Tests (Node + jsdom) in `tests/js/`: `npm install`, dann `npm test`. Sie nutzen die PHP-Snapshots `*.webui.txt` als API-Antwort – nach Änderungen dort beide Suiten laufen lassen
+- Umgekehrt schreibt `tests/js/form-submit.test.js` die Payloads des echten Formulars nach `tests/__snapshots__/form/*.payload.json`, `tests/Snapshot/FormPayloadTest.php` schickt sie durch `/apps/generate`. Nach Änderungen am Formular: erst `UPDATE_SNAPSHOTS=1 npm test`, dann die PHP-Tests
 - Tests laufen offline: `tests/bootstrap.php` nutzt ein temporäres Datenverzeichnis, belegt den crane-Cache aus `tests/fixtures/crane/` vor und hängt einen `crane`-Stub in den `PATH`. Neue Test-Images dort in `tags.json`, `config.json` und `manifest.json` eintragen
 
 ## Umgebung

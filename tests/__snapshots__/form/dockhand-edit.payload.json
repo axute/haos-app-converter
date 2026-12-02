@@ -1,0 +1,94 @@
+{
+    "slug": "dockhand",
+    "name": "dockhand",
+    "description": "Portainer Slayer",
+    "long_description": "![Logo](icon.png)\n\n# dockhand\n\nPortainer Slayer ;-)\n\nThis is my Test Addon for HAOS-Addon-Converter",
+    "icon_file": "",
+    "image": "fnsys/dockhand",
+    "image_tag": "v1.0.17",
+    "version": "1.0.17",
+    "ingress": false,
+    "ingress_port": null,
+    "ingress_entry": "/",
+    "ingress_stream": false,
+    "panel_icon": "mdi:link-variant",
+    "panel_title": "",
+    "panel_admin": true,
+    "webui_port": 3000,
+    "webui_protocol": "http",
+    "webui_path": "/",
+    "backup": "hot",
+    "tmpfs": true,
+    "detected_pm": "apk",
+    "quirks": true,
+    "allow_user_env": true,
+    "version_fixation": true,
+    "bashio_version": "0.17.5",
+    "url": "https://dockhand.pro/manual/",
+    "ports_data": {
+        "ports": {
+            "3000/tcp": null
+        },
+        "descriptions": {}
+    },
+    "map": [
+        {
+            "folder": "homeassistant_config",
+            "mode": "rw",
+            "path": "/config"
+        }
+    ],
+    "env_vars": [
+        {
+            "key": "HAOS_CONVERTER_BASHIO_VERSION",
+            "value": "0.17.5",
+            "editable": false
+        },
+        {
+            "key": "HAOS_CONVERTER_PM",
+            "value": "apk",
+            "editable": false
+        },
+        {
+            "key": "DATA_DIR",
+            "value": "/data",
+            "editable": false
+        },
+        {
+            "key": "SKIP_DF_COLLECTION",
+            "value": "false",
+            "editable": true
+        }
+    ],
+    "startup_script": "#!/bin/sh\necho \"test\"",
+    "privileged": [],
+    "timeout": 20,
+    "watchdog": "http://[HOST]:[PORT:3000]/",
+    "host_network": false,
+    "host_ipc": false,
+    "host_dbus": false,
+    "host_pid": false,
+    "host_uts": false,
+    "hassio_api": false,
+    "hassio_role": "default",
+    "homeassistant_api": false,
+    "docker_api": false,
+    "full_access": false,
+    "audio": false,
+    "video": false,
+    "gpio": false,
+    "usb": false,
+    "uart": false,
+    "udev": false,
+    "devicetree": false,
+    "kernel_modules": false,
+    "stdin": false,
+    "legacy": false,
+    "auth_api": false,
+    "realtime": false,
+    "journald": false,
+    "apparmor": true,
+    "apparmor_custom": false,
+    "apparmor_name": "",
+    "discovery": false
+}
