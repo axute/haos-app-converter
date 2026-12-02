@@ -22,28 +22,43 @@ class ImageController extends ControllerAbstract
             return self::success($response, ['latest']);
         }
 
-        // Tags nach Version sortieren (neueste oben)
-        usort($tags, function ($a, $b) {
-            if ($a === 'latest') return -1;
-            if ($b === 'latest') return 1;
+        return self::success($response, self::sortTags($tags));
+    }
 
-            // Handle versions like "1.2.3" vs. "1.2"
-            $a_v = preg_replace('/[^0-9.]/', '', $a);
-            $b_v = preg_replace('/[^0-9.]/', '', $b);
-
-            if ($a_v && $b_v && $a_v !== $b_v) {
-                return version_compare($b_v, $a_v);
+    /**
+     * Reihenfolge für die Tag-Auswahl: latest, dann Versionen (neueste zuerst, "1.2.3" vor "1.2.3-alpine"),
+     * dann benannte Tags wie main oder edge alphabetisch, zuletzt Signatur-/Hash-Tags (sha256-…).
+     */
+    public static function sortTags(array $tags): array
+    {
+        $group = static fn(string $tag): int => match (true) {
+            $tag === 'latest'                => 0,
+            self::tagVersion($tag) !== null  => 1,
+            str_starts_with($tag, 'sha256-') => 3,
+            default                          => 2,
+        };
+        usort($tags, static function (string $a, string $b) use ($group): int {
+            $order = $group($a) <=> $group($b);
+            if ($order !== 0) {
+                return $order;
             }
-
-            // Fallback: SHA-Tags ans Ende sortieren
-            $a_is_sha = (str_starts_with($a, 'sha256-'));
-            $b_is_sha = (str_starts_with($b, 'sha256-'));
-            if ($a_is_sha && !$b_is_sha) return -1;
-            if (!$a_is_sha && $b_is_sha) return 1;
-
-            return strcasecmp($b, $a);
+            if ($group($a) === 1) {
+                $order = version_compare(self::tagVersion($b), self::tagVersion($a));
+                if ($order !== 0) {
+                    return $order;
+                }
+            }
+            return strcasecmp($a, $b);
         });
-        return self::success($response, array_values($tags));
+        return array_values($tags);
+    }
+
+    /**
+     * Versionsnummer am Anfang eines Tags ("v1.2.3-alpine" → "1.2.3", "2024.10" → "2024.10"), sonst null.
+     */
+    private static function tagVersion(string $tag): ?string
+    {
+        return preg_match('/^v?(\d+(?:\.\d+)*)/', $tag, $matches) === 1 ? $matches[1] : null;
     }
 
     public static function getImageEnvVars(Request $request, Response $response, string $image = '', string $tag = ''): Response
