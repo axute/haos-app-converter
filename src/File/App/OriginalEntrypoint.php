@@ -4,6 +4,7 @@ namespace App\File\App;
 
 use App\File\FileAbstract;
 use App\Tools\Crane;
+use App\Tools\Scripts;
 use App\Tools\Webform;
 
 class OriginalEntrypoint extends FileAbstract
@@ -48,12 +49,23 @@ class OriginalEntrypoint extends FileAbstract
 
     public function updateFromWebui(Webform $webform): static
     {
-        $this->original_entrypoint = $webform->isQuirks() ? Crane::i($webform->extractFullDockerImageName())->getEntryPoint('') : null;
+        $this->original_entrypoint = $webform->isQuirks() ? Scripts::shellQuote(Crane::i($webform->extractFullDockerImageName())->getEntrypointArgs() ?? []) : null;
         return $this->saveFileContent();
     }
 
+    /**
+     * Die Datei hält die Argumente für run.sh quotiert ('sh' '-c' '…'); die Oberfläche bekommt sie lesbar
+     * mit Leerzeichen verbunden, wie vor dem Quotieren. Das ältere Format steht schon so in der Datei.
+     */
     public function getForWebUi(): array
     {
-        return $this->jsonSerialize();
+        $data = $this->jsonSerialize();
+        if (is_string($this->original_entrypoint)) {
+            $args = Scripts::shellUnquote($this->original_entrypoint);
+            if ($args !== null) {
+                $data['original_entrypoint'] = implode(' ', $args);
+            }
+        }
+        return $data;
     }
 }

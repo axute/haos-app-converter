@@ -25,6 +25,55 @@ class Scripts
         return $pm;
     }
 
+    /**
+     * Argumente für /bin/sh: jedes in einfachen Anführungszeichen, ' als '\''. run.sh baut daraus mit
+     * eval "set -- …" genau diese Argumente wieder auf (Leerzeichen, &&, * bleiben erhalten).
+     */
+    public static function shellQuote(array $args): string
+    {
+        return implode(' ', array_map(static fn($arg): string => "'" . str_replace("'", "'\\''", (string)$arg) . "'", $args));
+    }
+
+    /**
+     * Gegenstück zu shellQuote(): die Argumente aus "'a' 'b c'", oder null, wenn der Text nicht in dieser Form ist
+     * (z. B. das ältere Format, nur mit Leerzeichen verbunden).
+     */
+    public static function shellUnquote(string $quoted): ?array
+    {
+        $args = [];
+        $length = strlen($quoted);
+        $i = 0;
+        while ($i < $length) {
+            if ($quoted[$i] === ' ' || $quoted[$i] === "\n") {
+                $i++;
+                continue;
+            }
+            if ($quoted[$i] !== "'") {
+                return null;
+            }
+            // Ein Argument: '…', bei einem ' im Text als '…'\''…' fortgesetzt
+            $arg = '';
+            while (true) {
+                $end = strpos($quoted, "'", $i + 1);
+                if ($end === false) {
+                    return null;
+                }
+                $arg .= substr($quoted, $i + 1, $end - $i - 1);
+                $i = $end + 1;
+                if (substr($quoted, $i, 3) !== "\\''") {
+                    break;
+                }
+                $arg .= "'";
+                $i += 2;
+            }
+            if ($i < $length && $quoted[$i] !== ' ' && $quoted[$i] !== "\n") {
+                return null;
+            }
+            $args[] = $arg;
+        }
+        return $args;
+    }
+
     public static function getDetectPMCache(): array
     {
         $cacheFile = self::getCacheDir() . '/' . self::PM_CACHE_JSON;

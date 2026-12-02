@@ -198,6 +198,30 @@ class Crane implements Stringable
         return $data;
     }
 
+    /**
+     * ENTRYPOINT bzw. CMD des Images als Argumentliste, wie Docker sie speichert ("sh", "-c", "a && b").
+     * null, wenn nicht gesetzt oder die Image-Konfiguration nicht lesbar ist.
+     */
+    public function getEntrypointArgs(): ?array
+    {
+        return $this->getConfigArgs('Entrypoint');
+    }
+
+    public function getCmdArgs(): ?array
+    {
+        return $this->getConfigArgs('Cmd');
+    }
+
+    private function getConfigArgs(string $key): ?array
+    {
+        try {
+            $args = $this->config(false)['config'][$key] ?? null;
+        } catch (Exception) {
+            return null;
+        }
+        return is_array($args) ? array_map('strval', array_values($args)) : null;
+    }
+
     public function getEntryPoint(?string $default = null, bool $force = false)
     {
         if ($this->entrypoint !== null && $force === false) {

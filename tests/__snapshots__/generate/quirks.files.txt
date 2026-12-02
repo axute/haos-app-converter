@@ -98,14 +98,17 @@ webui: 'http://[HOST]:[PORT:8080]/'
 }
 
 ===== original_cmd =====
-webapp --serve
+'webapp' '--serve'
 
 ===== original_entrypoint =====
-/docker-entrypoint.sh
+'/docker-entrypoint.sh'
 
 ===== run.sh =====
 #!/bin/sh
 set -e
+
+# Wurzel für /data, /run und /start.sh – leer im Container, nur Tests setzen sie
+ROOT="${HAOS_CONVERTER_ROOT:-}"
 
 # Auto-install bash and jq if PM is known
 if [ -n "$HAOS_CONVERTER_PM" ]; then
@@ -162,14 +165,14 @@ if command -v bash >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 && command -
 fi
 
 # ENV aus options.json exportieren
-if [ -f /data/options.json ]; then
+if [ -f "$ROOT/data/options.json" ]; then
     echo "-------------------------------------------------------"
     echo " Loading Add-on configuration options..."
     echo "-------------------------------------------------------"
     
     if command -v bashio >/dev/null 2>&1; then
         echo "Using bashio and jq to export options..."
-        KEYS=$(jq -r 'keys[] | select(. != "env_vars")' /data/options.json)
+        KEYS=$(jq -r 'keys[] | select(. != "env_vars")' "$ROOT/data/options.json")
         for key in $KEYS; do
             value=$(bashio::config "$key")
             export "$key"="$value"
@@ -178,50 +181,47 @@ if [ -f /data/options.json ]; then
 
     elif command -v jq >/dev/null 2>&1; then
         echo "Using jq to export options..."
-        # Extrahiere Schlüssel und Werte mit jq
+        # Werte mit @sh quotiert: Anführungszeichen, $(…) und Backticks bleiben Text. Nur gültige Variablennamen
         EXPORT_FILE=$(mktemp)
-        jq -r 'to_entries[] | "export \(.key)=\"\(.value)\""' /data/options.json > "$EXPORT_FILE"
+        jq -r 'to_entries[]
+            | select(.key != "env_vars" and (.key | test("^[A-Za-z_][A-Za-z0-9_]*$")))
+            | "export \(.key)=\(.value | if type == "string" then . else tojson end | @sh)"' "$ROOT/data/options.json" > "$EXPORT_FILE"
+        # shellcheck source=/dev/null
         . "$EXPORT_FILE"
         cat "$EXPORT_FILE"
         rm -f "$EXPORT_FILE"
     else
         echo "Using fallback sed parser to export options..."
-        # Temporäre Datei für die Exporte
+        # Ohne jq nur einfache Werte (Text, Zahlen, true/false) als "key<TAB>value". Direkt exportieren statt die
+        # Zeilen auszuführen, damit ein Wert nie als Befehl läuft
+        TAB=$(printf '\t')
         EXPORT_FILE=$(mktemp)
-        
-        # Extrahiere Schlüssel und Werte
-        # 1. Suche Zeilen mit ":"
-        # 2. Entferne führende Leerzeichen
-        # 3. Entferne abschließendes Komma und Leerzeichen
-        # 4. Ersetze "key": "value" durch export key="value" (unterstützt Strings, Zahlen, Booleans)
-        grep ":" /data/options.json | sed -E \
+        grep ":" "$ROOT/data/options.json" | sed -E \
             -e 's/^[[:space:]]*//' \
             -e 's/[[:space:]]*,?$//' \
-            -e 's/"([^"]*)":[[:space:]]*"([^"]*)"/export \1="\2"/' \
-            -e 's/"([^"]*)":[[:space:]]*([0-9.]+)/export \1="\2"/' \
-            -e 's/"([^"]*)":[[:space:]]*(true|false)/export \1="\2"/' \
-            | grep "^export " > "$EXPORT_FILE" || true
-        
-        # Source die Exporte
-        . "$EXPORT_FILE"
-        
-        # Zur Info ausgeben
-        cat "$EXPORT_FILE"
-        
+            -e "s/^\"([A-Za-z_][A-Za-z0-9_]*)\":[[:space:]]*\"([^\"]*)\"\$/\\1$TAB\\2/" \
+            -e "s/^\"([A-Za-z_][A-Za-z0-9_]*)\":[[:space:]]*([0-9.]+|true|false)\$/\\1$TAB\\2/" \
+            | grep "$TAB" > "$EXPORT_FILE" || true
+
+        while IFS="$TAB" read -r key value; do
+            export "$key=$value"
+            echo "export $key=\"$value\""
+        done < "$EXPORT_FILE"
+
         rm -f "$EXPORT_FILE"
     fi
 fi
 
 # Benutzerdefinierte env_vars laden (falls vorhanden)
-if [ -f /data/options.json ] && command -v gomplate >/dev/null 2>&1; then
+if [ -f "$ROOT/data/options.json" ] && command -v gomplate >/dev/null 2>&1; then
     # Wir prüfen ob "env_vars" in der options.json existiert (einfache Prüfung via grep)
-    if grep -q "\"env_vars\"" /data/options.json; then
+    if grep -q "\"env_vars\"" "$ROOT/data/options.json"; then
         echo "-------------------------------------------------------"
         echo " Extracting user defined env_vars using gomplate..."
         echo "-------------------------------------------------------"
         # Gomplate extrahiert die Variablen in einem Format wie: KEY1=VAL1 KEY2=VAL2
         # Wir nutzen ein einfaches Template um die Liste zu generieren
-        USER_ENVS=$(gomplate -d options=/data/options.json -i '{{ range (ds "options").env_vars }}{{ . }} {{ end }}')
+        USER_ENVS=$(gomplate -d options="$ROOT/data/options.json" -i '{{ range (ds "options").env_vars }}{{ . }} {{ end }}')
         
         if [ -n "$USER_ENVS" ]; then
             echo "Loading user variables: $USER_ENVS"
@@ -239,30 +239,47 @@ if [ -f /data/options.json ] && command -v gomplate >/dev/null 2>&1; then
 fi
 
 # Source start.sh if exists
-if [ -f /start.sh ]; then
+if [ -f "$ROOT/start.sh" ]; then
     echo "Sourcing /start.sh..."
-    . /start.sh
+    # shellcheck source=/dev/null
+    . "$ROOT/start.sh"
 fi
 
-# Originalwerte laden
-orig_entrypoint=$(cat /run/original_entrypoint 2>/dev/null || echo "")
-orig_cmd=$(cat /run/original_cmd 2>/dev/null || echo "")
+# Originalwerte laden: der Converter schreibt jedes Argument in einfachen Anführungszeichen ('sh' '-c' 'a && b').
+# Ältere Versionen schrieben die Argumente nur mit Leerzeichen verbunden
+orig_entrypoint=$(cat "$ROOT/run/original_entrypoint" 2>/dev/null || echo "")
+orig_cmd=$(cat "$ROOT/run/original_cmd" 2>/dev/null || echo "")
+[ "$orig_entrypoint" = "null" ] && orig_entrypoint=""
+[ "$orig_cmd" = "null" ] && orig_cmd=""
 
 # Wenn HA ein CMD gesetzt hat, wird es als Argument übergeben
 if [ "$#" -gt 0 ]; then
     exec "$@"
 fi
 
-# Wenn das Image ein ENTRYPOINT hatte
-if [ -n "$orig_entrypoint" ] && [ "$orig_entrypoint" != "null" ]; then
-    # Wichtig: Variable expansion für orig_entrypoint und orig_cmd
-    # Wir nutzen eval, damit evtl. enthaltene Leerzeichen in den Originalbefehlen korrekt interpretiert werden
-    # Aber Vorsicht bei eval. Da wir die Werte selbst geschrieben haben (aus crane), sollte es okay sein.
-    exec $orig_entrypoint $orig_cmd
+is_quoted() {
+    case "$1" in
+        ''|"'"*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+if is_quoted "$orig_entrypoint" && is_quoted "$orig_cmd"; then
+    # Die Werte hat der Converter selbst quotiert: eval stellt genau die ursprünglichen Argumente wieder her
+    eval "set -- $orig_entrypoint $orig_cmd"
+else
+    # Altes Format: an Leerzeichen trennen wie bisher, aber ohne * oder ? als Dateimuster aufzulösen
+    set -f
+    # shellcheck disable=SC2086
+    set -- $orig_entrypoint $orig_cmd
+    set +f
 fi
 
-# Wenn nur CMD existiert
-exec $orig_cmd
+if [ "$#" -eq 0 ]; then
+    echo "No entrypoint or command to run" >&2
+    exit 1
+fi
+exec "$@"
 
 ===== start.sh =====
 #!/bin/sh
