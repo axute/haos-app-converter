@@ -57,6 +57,7 @@ version: 1.0.0
     "detected_pm": "unknown",
     "has_startup_script": false,
     "original_cmd": "\/bin\/sh",
+    "original_entrypoint": "",
     "quirks": false,
     "security_rating": 8,
     "version_fixation": false

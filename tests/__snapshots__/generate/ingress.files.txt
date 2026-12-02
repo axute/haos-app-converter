@@ -88,6 +88,7 @@ binary, md5: b357a19c87624c7c4d131aeeb4ae677f
     "detected_pm": "unknown",
     "has_startup_script": false,
     "original_cmd": "webapp --serve",
+    "original_entrypoint": "\/docker-entrypoint.sh",
     "quirks": false,
     "security_rating": 7,
     "version_fixation": false

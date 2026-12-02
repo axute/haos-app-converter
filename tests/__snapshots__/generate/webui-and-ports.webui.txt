@@ -45,10 +45,10 @@
     "detected_pm": "unknown",
     "has_startup_script": false,
     "original_cmd": null,
+    "original_entrypoint": null,
     "quirks": false,
     "security_rating": 3,
     "version_fixation": false,
-    "original_entrypoint": null,
     "long_description": null,
     "startup_script": ""
 }

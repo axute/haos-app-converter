@@ -63,6 +63,7 @@ version: 1.0.17
     "detected_pm": "unknown",
     "has_startup_script": false,
     "original_cmd": "bun run .\/build\/index.js",
+    "original_entrypoint": "\/sbin\/tini -- \/usr\/local\/bin\/docker-entrypoint.sh",
     "quirks": false,
     "security_rating": 7,
     "version_fixation": true

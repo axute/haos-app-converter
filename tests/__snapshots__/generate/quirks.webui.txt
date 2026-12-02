@@ -60,10 +60,10 @@
     "detected_pm": "unknown",
     "has_startup_script": true,
     "original_cmd": "webapp --serve",
+    "original_entrypoint": "/docker-entrypoint.sh",
     "quirks": true,
     "security_rating": 7,
     "version_fixation": false,
-    "original_entrypoint": "/docker-entrypoint.sh",
     "long_description": "# Quirks App\n\nLong description.",
     "startup_script": "#!/bin/sh\necho 'starting'"
 }

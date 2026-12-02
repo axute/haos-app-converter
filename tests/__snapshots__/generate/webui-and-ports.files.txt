@@ -68,6 +68,7 @@ webui: 'https://[HOST]:[PORT:8080]/admin'
     "detected_pm": "unknown",
     "has_startup_script": false,
     "original_cmd": "webapp --serve",
+    "original_entrypoint": "\/docker-entrypoint.sh",
     "quirks": false,
     "security_rating": 3,
     "version_fixation": false

@@ -37,10 +37,10 @@
     "detected_pm": "unknown",
     "has_startup_script": false,
     "original_cmd": "webapp --serve",
+    "original_entrypoint": "/docker-entrypoint.sh",
     "quirks": true,
     "security_rating": 7,
     "version_fixation": false,
-    "original_entrypoint": "/docker-entrypoint.sh",
     "long_description": null,
     "startup_script": ""
 }

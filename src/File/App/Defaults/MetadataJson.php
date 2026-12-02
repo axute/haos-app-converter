@@ -11,6 +11,7 @@ class MetadataJson
         'detected_pm',
         'has_startup_script',
         'original_cmd',
+        'original_entrypoint',
         'quirks',
         'version_fixation',
         'security_rating',

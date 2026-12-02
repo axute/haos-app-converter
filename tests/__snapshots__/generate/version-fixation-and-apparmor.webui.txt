@@ -34,10 +34,10 @@
     "detected_pm": "unknown",
     "has_startup_script": false,
     "original_cmd": null,
+    "original_entrypoint": null,
     "quirks": false,
     "security_rating": 7,
     "version_fixation": true,
-    "original_entrypoint": null,
     "long_description": null,
     "startup_script": ""
 }
