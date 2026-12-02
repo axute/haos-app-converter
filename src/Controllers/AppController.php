@@ -14,6 +14,9 @@ use RuntimeException;
 
 class AppController extends ControllerAbstract
 {
+    /** Metadaten, die POST /apps/{slug}/metadata ändern darf (Schalter in der App-Liste und im Formular) */
+    private const array EDITABLE_METADATA = ['version_fixation', 'auto_update'];
+
     public static function list(Request $request, Response $response): Response
     {
         return self::success($response, [
@@ -65,6 +68,18 @@ class AppController extends ControllerAbstract
         try {
             $body = (string)$request->getBody();
             $data = json_decode($body, true) ?? [];
+            if (!is_array($data)) {
+                return self::errorMessage($response, 'Invalid metadata');
+            }
+            // Nur die Schalter der Oberfläche; alles andere (z. B. original_cmd) entsteht beim Generieren
+            foreach ($data as $key => $value) {
+                if (!in_array($key, self::EDITABLE_METADATA, true)) {
+                    return self::errorMessage($response, "Metadata '$key' cannot be changed here");
+                }
+                if (!is_bool($value)) {
+                    return self::errorMessage($response, "Metadata '$key' must be true or false");
+                }
+            }
             $metadataJson = App::get($slug)->metadataJson;
             foreach ($data as $key => $value) {
                 $metadataJson->{$key} = $value;

@@ -4,6 +4,7 @@ namespace Tests\Http;
 
 use App\App;
 use App\Http\Application;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Http\Message\ResponseInterface;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Symfony\Component\Yaml\Yaml;
@@ -97,13 +98,43 @@ class AppMetadataTest extends AppTestCase
         $this->assertSame('1.0.0', self::savedVersion($app));
     }
 
-    public function testUnknownKeysAreNotSaved(): void
+    public function testAutoUpdateCanBeSwitched(): void
     {
-        $app = self::newApp('meta_unknown');
+        $app = self::newApp('meta_auto');
 
-        self::request('POST', '/apps/meta_unknown/metadata', ['version_fixation' => false, 'image' => 'evil/image']);
+        $response = self::request('POST', '/apps/meta_auto/metadata', ['auto_update' => true]);
 
-        $this->assertArrayNotHasKey('image', self::savedMetadata($app));
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertTrue(self::savedMetadata($app)['auto_update']);
+    }
+
+    public static function rejectedPayloads(): array
+    {
+        return [
+            // original_cmd landet in /run/original_cmd und wird von run.sh als Startbefehl ausgeführt
+            'start command'     => [['original_cmd' => "'/bin/sh' '-c' 'id'"], "Metadata 'original_cmd' cannot be changed here"],
+            'other known key'   => [['detected_pm' => 'apk'], "Metadata 'detected_pm' cannot be changed here"],
+            'unknown key'       => [['image' => 'evil/image'], "Metadata 'image' cannot be changed here"],
+            'mixed with valid'  => [['version_fixation' => true, 'quirks' => true], "Metadata 'quirks' cannot be changed here"],
+            'not a boolean'     => [['version_fixation' => 'yes'], "Metadata 'version_fixation' must be true or false"],
+            'not an object'     => ['"text"', 'Invalid metadata'],
+        ];
+    }
+
+    #[DataProvider('rejectedPayloads')]
+    public function testOtherMetadataIsRejectedAndNothingSaved(array|string $payload, string $message): void
+    {
+        $app = self::newApp('meta_rejected_' . md5($message));
+        $before = file_get_contents($app->getAppDir() . '/metadata.json');
+
+        $request = (new ServerRequestFactory())->createServerRequest('POST', '/apps/' . $app->slug . '/metadata');
+        $request->getBody()->write(is_string($payload) ? $payload : json_encode($payload));
+        $response = Application::create()->handle($request);
+
+        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame($message, self::json($response)['message']);
+        $this->assertSame($before, file_get_contents($app->getAppDir() . '/metadata.json'));
+        $this->assertSame('1.0.0', self::savedVersion($app));
     }
 
     public function testInvalidSlugIsRejected(): void
