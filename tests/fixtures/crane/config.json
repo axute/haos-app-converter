@@ -116,6 +116,9 @@
         "architecture": "amd64",
         "os": "linux",
         "config": {
+            "ExposedPorts": {
+                "9000/tcp": {}
+            },
             "Entrypoint": [
                 "/entry"
             ],

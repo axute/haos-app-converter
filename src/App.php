@@ -80,8 +80,15 @@ class App implements ArchiveAwareInterface
             $dirs = array_filter(glob($dataDir . '/*'), 'is_dir');
             foreach ($dirs as $dir) {
                 $slug = basename($dir);
+                // Wie Repository::list(): nur Ordner mit config.yaml sind Apps (Home Assistant sieht es genauso)
+                if (self::isValidSlug($slug) === false) {
+                    continue;
+                }
                 try {
-                    $apps[] = App::get($slug)->getData();
+                    $app = App::get($slug);
+                    if ($app->config->isFile()) {
+                        $apps[] = $app->getData();
+                    }
                 } catch (Exception) {
                     continue;
                 }
