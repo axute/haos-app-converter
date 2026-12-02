@@ -20,7 +20,7 @@ Detailed overview of the **[Frontend Features](docs/frontend-features.md)**.
 
 ## Prerequisites
 
-- PHP 8.3 or higher (or Docker)
+- PHP 8.5 or higher (or Docker)
 - Composer (if not run via Docker)
 
 ## Installation & Usage

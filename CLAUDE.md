@@ -4,7 +4,7 @@
 - Das Projekt verwendet Slim Framework 4, Javascript und Twig Templates
 - `/data` beinhaltet generierte Apps
 - `converter` ist das Projekt/Tool selber
-- `/src/` ist der PHP-8.3 Teil
+- `/src/` ist der PHP-8.5 Teil
 - `/public/` ist der Ressourcen root
 - `/src/Http/Application.php` erzeugt die Slim-App mit Middleware, Fehlerbehandlung und allen Routen; `/public/index.php` startet sie nur
 - Nicht abgefangene Fehler: 404/405 mit ihrem Status, sonst 500 mit allgemeiner Meldung – Details nur im Log, in der Antwort nur mit `HAOS_DEBUG=1`
@@ -13,18 +13,18 @@
 - `/templates/` beinhaltet die Twig Templates der Converter-Oberfläche (`layout`, `index`, htmx-`fragments`); die Dateien der generierten Apps werden in `/src/File/App/` erzeugt
 
 ## Code-Stil
-- Bitte verwende immer neueste PHP 8.3 Features, in der Version wurde einiges vereinfacht
+- Bitte verwende immer neueste PHP 8.5 Features, in der Version wurde einiges vereinfacht
 - Versuche neue Routen möglichst zu gruppieren, wie bereits vorhanden
 
 ## Tests
-- PHPUnit 12, ausführen mit `php vendor/bin/phpunit` (PHP 8.3)
+- PHPUnit 12, ausführen mit `php vendor/bin/phpunit` (PHP 8.5)
 - `tests/Unit/` testet einzelne Klassen, `tests/Snapshot/` vergleicht erzeugte App-Dateien mit Referenzen in `tests/__snapshots__/`, `tests/Http/` schickt Requests durch die echte Slim-App (`Application::create()->handle()`)
 - Snapshots nach gewollten Änderungen am Generator neu schreiben: `UPDATE_SNAPSHOTS=1` setzen, Tests laufen lassen und den Diff in `tests/__snapshots__/` prüfen
 - Frontend-Tests (Node + jsdom) in `tests/js/`: `npm install`, dann `npm test`. Sie nutzen die PHP-Snapshots `*.webui.txt` als API-Antwort – nach Änderungen dort beide Suiten laufen lassen
 - Tests laufen offline: `tests/bootstrap.php` nutzt ein temporäres Datenverzeichnis, belegt den crane-Cache aus `tests/fixtures/crane/` vor und hängt einen `crane`-Stub in den `PATH`. Neue Test-Images dort in `tags.json`, `config.json` und `manifest.json` eintragen
 
 ## Umgebung
-- Zielversion ist PHP 8.3; die Applikation läuft im Docker-Container (siehe `Dockerfile`), nicht auf dem Entwicklungsrechner
-- Benötigte Tools für die Entwicklung: PHP 8.3 mit Composer, `npm` (Frontend-Tests), `crane` und `jq` (im Container enthalten)
+- Zielversion ist PHP 8.5; die Applikation läuft im Docker-Container (siehe `Dockerfile`), nicht auf dem Entwicklungsrechner
+- Benötigte Tools für die Entwicklung: PHP 8.5 mit Composer, `npm` (Frontend-Tests), `crane` und `jq` (im Container enthalten)
 - Die Tests brauchen weder Docker noch Netzwerk
 - Rechnerspezifische Pfade und Einstellungen gehören in die eigene `~/.claude/CLAUDE.md`, nicht ins Repo
