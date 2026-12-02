@@ -56,4 +56,13 @@ class AppDetailsTest extends AppTestCase
 
         $this->assertSame('—', self::mounts(self::details('details_no_mounts')));
     }
+
+    public function testHassioApiShowsRole(): void
+    {
+        self::createApp('details_role', ['config.yaml' => "name: Role\narch: [amd64]\nhassio_api: true\nhassio_role: manager\n"]);
+        self::createApp('details_default_role', ['config.yaml' => "name: Default Role\narch: [amd64]\nhassio_api: true\n"]);
+
+        $this->assertStringContainsString('<strong>Hassio API:</strong> Ja (Rolle: manager)', self::details('details_role'));
+        $this->assertStringContainsString('<strong>Hassio API:</strong> Ja (Rolle: default)', self::details('details_default_role'));
+    }
 }

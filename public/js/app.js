@@ -16,7 +16,8 @@ import {
     addPortMapping,
     addMapMapping,
     setIconBase64,
-    featureFlags
+    featureFlags,
+    syncHassioRole
 } from './modules/form.js';
 
 // Global variables (shared with modules via imports/exports where possible)
@@ -323,6 +324,9 @@ async function toggleAppInfo(slug) {
                     flagsHtml += `<div><strong>${label}:</strong> Ja</div>`;
                 }
             });
+            if (a.hassio_api && a.hassio_role) {
+                flagsHtml += `<div><strong>Hassio Role:</strong> ${a.hassio_role}</div>`;
+            }
 
             panel.innerHTML = `
                 <div class="ha-info-box">
@@ -425,6 +429,12 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             handleConverterSubmit(easyMDE, startupScriptEditor);
         });
+    }
+
+    const hassioApiCheckbox = document.getElementById('hassio_api');
+    if (hassioApiCheckbox) {
+        hassioApiCheckbox.addEventListener('change', syncHassioRole);
+        syncHassioRole();
     }
 
     // Init Custom AppArmor UI (toggle name input visibility)

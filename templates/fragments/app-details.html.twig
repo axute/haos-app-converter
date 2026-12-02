@@ -15,7 +15,7 @@
             {% if app.host_dbus %}<div><strong>Host DBus:</strong> Ja</div>{% endif %}
             {% if app.host_pid %}<div><strong>Host PID:</strong> Ja</div>{% endif %}
             {% if app.host_uts %}<div><strong>Host UTS:</strong> Ja</div>{% endif %}
-            {% if app.hassio_api %}<div><strong>Hassio API:</strong> Ja</div>{% endif %}
+            {% if app.hassio_api %}<div><strong>Hassio API:</strong> Ja (Rolle: {{ app.hassio_role ?: 'default' }})</div>{% endif %}
             {% if app.homeassistant_api %}<div><strong>Home Assistant API:</strong> Ja</div>{% endif %}
             {% if app.docker_api %}<div><strong>Docker API:</strong> Ja</div>{% endif %}
             {% if app.full_access %}<div><strong>Full Access:</strong> Ja</div>{% endif %}

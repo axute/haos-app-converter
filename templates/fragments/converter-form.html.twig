@@ -377,6 +377,17 @@
                                     <label class="form-check-label" for="hassio_api"><strong>hassio_api</strong></label>
                                     <div class="form-text">This app can access the Supervisor's REST API.</div>
                                 </div>
+                                <div class="mb-3 ms-4">
+                                    <label class="form-label" for="hassio_role"><strong>hassio_role</strong> <span class="badge bg-warning text-white ms-1" title="Lowers security rating, even without hassio_api">🛡️ #7 manager -1 / admin -2</span></label>
+                                    <select class="form-select form-select-sm" id="hassio_role">
+                                        <option value="default" selected>default – every info endpoint</option>
+                                        <option value="homeassistant">homeassistant – info, /core and /homeassistant</option>
+                                        <option value="backup">backup – info and /backups</option>
+                                        <option value="manager">manager – most of the API, not app security settings</option>
+                                        <option value="admin">admin – everything, incl. protection mode</option>
+                                    </select>
+                                    <div class="form-text">Role in the Supervisor API. Only takes effect with hassio_api, so it is only written when hassio_api is on.</div>
+                                </div>
                                 <div class="form-check form-switch mb-3">
                                     <input class="form-check-input" type="checkbox" id="homeassistant_api">
                                     <label class="form-check-label" for="homeassistant_api"><strong>homeassistant_api</strong></label>

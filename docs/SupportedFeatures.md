@@ -47,7 +47,7 @@ Reference: [Home Assistant app configuration](https://contributors.home-assistan
 | `host_uts` | bool | `false` | Use the hosts UTS namespace. | ✅ UI + Generator (Feature Flag) |
 | `devices` | list | | Device list to map into the app. Format is: `<path_on_host>`. E.g., `/dev/ttyAMA0` | ❌ No |
 | `homeassistant` | string | | Pin a minimum required Home Assistant Core version for the app. Value is a version string like `2022.10.5`. | ❌ No |
-| `hassio_role` | str | `default` |Role-based access to Supervisor API. Available: `default`, `homeassistant`, `backup`, `manager` or `admin`. Only has an effect together with `hassio_api: true`. | ❌ No (an existing value is kept when saving, but cannot be set in the UI; counted in the security rating) |
+| `hassio_role` | str | `default` | Role-based access to Supervisor API. Available: `default`, `homeassistant`, `backup`, `manager` or `admin`. Only has an effect together with `hassio_api: true`. | ✅ UI + Generator (selectable next to `hassio_api`; written only with `hassio_api: true`, because without it the role grants nothing but `manager`/`admin` still lower the rating; `default` is not written; unknown values are rejected) |
 | `hassio_api` | bool | `false` | This app can access the Supervisor's REST API. Use `http://supervisor`. | ✅ UI + Generator (Feature Flag) |
 | `homeassistant_api` | bool | `false` | This app can access the Home Assistant REST API proxy. Use `http://supervisor/core/api`. | ✅ UI + Generator (Feature Flag) |
 | `docker_api` | bool | `false` | Allow read-only access to the Docker API for the app. Works only for not protected apps. | ✅ UI + Generator (Feature Flag) |

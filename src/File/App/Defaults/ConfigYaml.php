@@ -65,6 +65,17 @@ class ConfigYaml
         'apparmor',
         'discovery'
     ];
+    // Rollen im Supervisor-API (Supervisor ROLE_ALL), siehe
+    // https://contributors.home-assistant.io/apps/guides/security/ (Abschnitt "API roles").
+    // Wirken nur mit hassio_api: true; manager/admin senken das Rating trotzdem immer
+    public const array HASSIO_ROLES = [
+        'default',
+        'homeassistant',
+        'backup',
+        'manager',
+        'admin',
+    ];
+    public const string HASSIO_ROLE = 'default';
     // https://contributors.home-assistant.io/apps/reference/security-rating/
     public const int SECURITY_RATING_BASE = 5;
     public const int SECURITY_RATING_MIN = 1;

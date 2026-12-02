@@ -11,6 +11,13 @@ export const featureFlags = [
     'advanced', 'realtime', 'journald', 'apparmor', 'discovery'
 ];
 
+// hassio_role wirkt nur mit hassio_api – ohne ist die Auswahl gesperrt (und wird nicht gespeichert)
+export function syncHassioRole() {
+    const api = document.getElementById('hassio_api');
+    const role = document.getElementById('hassio_role');
+    if (api && role) role.disabled = !api.checked;
+}
+
 let originalVersion = '1.0.0';
 let iconBase64 = '';
 
@@ -95,6 +102,10 @@ export function startNew(easyMDE, startupScriptEditor, toggleEditableCheckboxes)
     });
 
     document.querySelectorAll('.privileged-checkbox').forEach(el => el.checked = false);
+
+    const hassioRoleReset = document.getElementById('hassio_role');
+    if (hassioRoleReset) hassioRoleReset.value = 'default';
+    syncHassioRole();
 
     iconBase64 = '';
 
@@ -361,6 +372,11 @@ export async function editApp(slug, easyMDE, startupScriptEditor, toggleEditable
         }
     });
 
+    // Ohne hassio_role-Key nimmt Home Assistant "default"
+    const hassioRoleSelect = document.getElementById('hassio_role');
+    if (hassioRoleSelect) hassioRoleSelect.value = app.hassio_role || 'default';
+    syncHassioRole();
+
     // Initialize Custom AppArmor UI
     const apparmorCustom = document.getElementById('apparmor_custom');
     const apparmorNameContainer = document.getElementById('apparmor_name_container');
@@ -592,6 +608,7 @@ export async function handleConverterSubmit(easyMDE, startupScriptEditor) {
         host_pid: document.getElementById('host_pid').checked,
         host_uts: document.getElementById('host_uts').checked,
         hassio_api: document.getElementById('hassio_api').checked,
+        hassio_role: document.getElementById('hassio_role') ? document.getElementById('hassio_role').value : null,
         homeassistant_api: document.getElementById('homeassistant_api').checked,
         docker_api: document.getElementById('docker_api').checked,
         full_access: document.getElementById('full_access').checked,

@@ -177,6 +177,7 @@ abstract class Config extends FileAbstract
             $this->addEnvironment('HAOS_CONVERTER_PM', $webform->detected_pm);
         }
         $webform->setIfNotEmpty($this, 'backup', null, null, $this->setBackup(...));
+        $webform->setIfNotEmpty($this, 'hassio_role', null, null, $this->setHassioRole(...));
         $webform->setIfNotEmpty($this, 'map', [], null, $this->setMapEntries(...));
         $webform->setIfNotEmpty($this, 'ports_data', [], null, function ($data) {
             $this->setPortEntries($data['ports'] ?? []);
@@ -274,6 +275,22 @@ abstract class Config extends FileAbstract
         return $this;
     }
 
+    /**
+     * null und "default" lassen den Key weg (HA nimmt dann "default"), unbekannte Rollen würden HA die App überspringen lassen.
+     */
+    public function setHassioRole(?string $role): static
+    {
+        if ($role === null || $role === Defaults::HASSIO_ROLE) {
+            $this->hassio_role = null;
+            return $this;
+        }
+        if (!in_array($role, Defaults::HASSIO_ROLES, true)) {
+            throw new InvalidArgumentException('Invalid hassio_role: ' . var_export($role, true));
+        }
+        $this->hassio_role = $role;
+        return $this;
+    }
+
     public function jsonSerialize(): array
     {
 
@@ -324,6 +341,10 @@ abstract class Config extends FileAbstract
         }
         if ($this->tmpfs !== true) {
             unset($this->tmpfs);
+        }
+        // Ohne hassio_api gibt die Rolle keinen Zugriff, manager/admin senken aber das Rating – also weglassen
+        if (empty($this->hassio_role) || $this->hassio_role === Defaults::HASSIO_ROLE || $this->hassio_api !== true) {
+            unset($this->hassio_role);
         }
         foreach (Defaults::_POSSIBLE_FEATURE_FLAGS as $featureFlag) {
             if (empty($this->{$featureFlag})) {
