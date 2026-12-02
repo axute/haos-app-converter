@@ -18,7 +18,9 @@ const formTemplate = readFileSync(new URL('templates/fragments/converter-form.ht
 const dockhand = JSON.parse(readFileSync(new URL('tests/__snapshots__/existing/dockhand.webui.txt', root), 'utf8'));
 
 let form;
+let api;
 let sent = null;
+const requested = [];
 
 // Stellvertreter für EasyMDE und CodeMirror (in app.js aus dem CDN geladen)
 const easyMDE = { text: '', value(v) { if (v === undefined) return this.text; this.text = v; }, codemirror: { refresh() {} } };
@@ -49,16 +51,23 @@ before(async () => {
             sent = JSON.parse(options.body);
             return { ok: true, json: async () => ({ status: 'success', slug: sent.slug || 'new', path: '/data/x' }) };
         }
-        const answers = { '/apps/dockhand': dockhand, '/bashio-versions': ['0.17.5', '0.16.3'] };
+        requested.push(url);
+        const answers = {
+            '/apps/dockhand': dockhand,
+            '/bashio-versions': ['0.17.5', '0.16.3'],
+            '/image/example/debian-based/pm/v1.0.17': { pm: 'apt' },
+        };
         return { ok: true, json: async () => structuredClone(answers[url] ?? {}) };
     };
     form = await import('../../public/js/modules/form.js');
     // app.js lädt die bashio-Versionen beim Start
-    await (await import('../../public/js/modules/api.js')).fetchBashioVersions();
+    api = await import('../../public/js/modules/api.js');
+    await api.fetchBashioVersions();
 });
 
 beforeEach(() => {
     sent = null;
+    requested.length = 0;
 });
 
 const field = (id) => document.getElementById(id);
@@ -104,4 +113,26 @@ test('renaming an app while editing keeps its slug', async (t) => {
 
     assert.equal(payload.name, 'Dockhand Renamed');
     assert.equal(payload.slug, 'dockhand', 'otherwise the backend creates a new app "dockhand_renamed"');
+});
+
+test('the package manager of the loaded app is not detected again', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    await form.editApp('dockhand', easyMDE, startupScriptEditor);
+
+    await api.detectPM();
+
+    assert.equal(field('detected_pm').value, 'apk');
+    assert.ok(!requested.some((url) => url.includes('/pm/')), 'no detection for the same image');
+});
+
+test('another image gets its package manager detected and sent', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    await form.editApp('dockhand', easyMDE, startupScriptEditor);
+    field('image').value = 'example/debian-based';
+
+    // So ruft das Formular es beim Ändern des Images auf (onchange im Template)
+    await api.detectPM();
+    const payload = await submit();
+
+    assert.equal(payload.detected_pm, 'apt', 'the old "apk" of fnsys/dockhand must not be kept');
 });

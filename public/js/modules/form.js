@@ -113,7 +113,10 @@ export function startNew(easyMDE, startupScriptEditor, toggleEditableCheckboxes)
 
     iconBase64 = '';
 
-    if (detectedPm) detectedPm.value = '';
+    if (detectedPm) {
+        detectedPm.value = '';
+        delete detectedPm.dataset.image;
+    }
     const formSlug = document.getElementById('form_slug');
     if (formSlug) formSlug.value = '';
     const btnDetectPM = document.getElementById('btnDetectPM');
@@ -299,7 +302,10 @@ export async function editApp(slug, easyMDE, startupScriptEditor, toggleEditable
     if (tmpfsCheckbox) tmpfsCheckbox.checked = app.tmpfs || false;
 
     const detectedPmInput = document.getElementById('detected_pm');
-    if (detectedPmInput) detectedPmInput.value = app.detected_pm || 'unknown';
+    if (detectedPmInput) {
+        detectedPmInput.value = app.detected_pm || 'unknown';
+        detectedPmInput.dataset.image = app.image || '';
+    }
 
     const pmSupportsBashJqCurl = (pm) => {
         if (!pm) return false;

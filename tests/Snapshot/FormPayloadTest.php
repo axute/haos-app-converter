@@ -44,7 +44,7 @@ class FormPayloadTest extends AppTestCase
     /**
      * Bearbeiten und unverändert speichern: Die App bleibt dieselbe. Gewollt geändert werden nur Formate –
      * "config" wird homeassistant_config mit path /config, original_cmd/original_entrypoint kommen in Anführungszeichen.
-     * detected_pm ist im Snapshot "unknown", weil helper/detect_pm.sh im Test kein Image laden kann.
+     * Der Paketmanager kommt aus dem Formular und wird nicht neu erkannt.
      */
     public function testSavingAnEditedAppWithoutChangesKeepsIt(): void
     {
@@ -64,6 +64,7 @@ class FormPayloadTest extends AppTestCase
             $this->assertEquals($before[$key] ?? null, $after[$key] ?? null, "config.yaml: $key");
         }
         $this->assertSame([['type' => 'homeassistant_config', 'read_only' => false, 'path' => '/config']], $after['map']);
+        $this->assertSame('apk', json_decode(file_get_contents($app->getAppDir() . '/metadata.json'), true)['detected_pm']);
         $this->assertSame(file_get_contents($fixture . '/start.sh'), file_get_contents($app->getAppDir() . '/start.sh'));
         $this->assertSame(file_get_contents($fixture . '/README.md'), file_get_contents($app->getAppDir() . '/README.md'));
         $this->assertSame('FROM fnsys/dockhand:v1.0.17', strtok(file_get_contents($app->getAppDir() . '/Dockerfile'), "\n"));

@@ -173,8 +173,10 @@ abstract class Config extends FileAbstract
         $this->environment = [];
         $this->options = [];
         $this->addEnvironment('HAOS_CONVERTER_BASHIO_VERSION', $webform->isNotEmpty('bashio_version') ? $webform->bashio_version : Bashio::DEFAULT_VERSION);
-        if ($webform->isNotEmpty('detected_pm')) {
-            $this->addEnvironment('HAOS_CONVERTER_PM', $webform->detected_pm);
+        // Nur ein bekannter Paketmanager: run.sh kann mit "unknown" nichts installieren
+        $detectedPm = $webform->detectedPm();
+        if (!in_array($detectedPm ?? '', Webform::PM_PLACEHOLDERS, true)) {
+            $this->addEnvironment('HAOS_CONVERTER_PM', $detectedPm);
         }
         $webform->setIfNotEmpty($this, 'backup', null, null, $this->setBackup(...));
         $webform->setIfNotEmpty($this, 'hassio_role', null, null, $this->setHassioRole(...));

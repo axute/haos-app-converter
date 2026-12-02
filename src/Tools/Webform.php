@@ -42,6 +42,11 @@ class Webform
 {
     use DataTrait;
 
+    /** Werte, die das Formular im Feld detected_pm zeigt, solange kein Paketmanager bekannt ist */
+    public const array PM_PLACEHOLDERS = ['', 'unknown', 'error', 'detecting...'];
+
+    private bool $pmResolved = false;
+
     public function __construct(array $data)
     {
         $this->setData($data);
@@ -105,6 +110,29 @@ class Webform
             $tag = isset($this->image_tag) ? $this->image_tag : 'latest';
         }
         return $name . ':' . $tag;
+    }
+
+    /**
+     * Paketmanager des Images für HAOS_CONVERTER_PM und metadata.json.
+     *
+     * Ein echter Wert aus dem Formular wird übernommen – das Formular erkennt bei einem anderen Image neu.
+     * Sonst aus dem Cache des Erkennen-Knopfs oder einmal pro Speichern neu erkannt (helper/detect_pm.sh fragt die
+     * Registry); schlägt das fehl: "unknown".
+     * Ohne Image bleibt es beim Formularwert (null, wenn keiner da ist).
+     */
+    public function detectedPm(): ?string
+    {
+        $pm = trim((string)$this->detected_pm);
+        if ($this->pmResolved || !in_array($pm, self::PM_PLACEHOLDERS, true)) {
+            return $pm === '' ? null : $pm;
+        }
+        $image = $this->extractFullDockerImageName();
+        if ($image === null) {
+            return $pm === '' ? null : $pm;
+        }
+        $this->pmResolved = true;
+        $this->detected_pm = Scripts::detectPMCached($image) ?? 'unknown';
+        return $this->detected_pm;
     }
 
     public function isQuirks(): bool

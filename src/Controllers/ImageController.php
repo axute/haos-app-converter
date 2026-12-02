@@ -92,24 +92,17 @@ class ImageController extends ControllerAbstract
         }
 
         $fullImage = $image . ($tag ? ':' . $tag : '');
-        $cache = Scripts::getDetectPMCache();
         // force=1 (Button "erneut erkennen") übergeht den Cache, z. B. für früher gespeicherte Fehlschläge
         $force = !empty($request->getQueryParams()['force']);
 
-        if (!$force && isset($cache[$fullImage])) {
-            return self::success($response, [
-                'pm'     => $cache[$fullImage],
-                'cached' => true
-            ]);
-        }
-
-        $pm = Scripts::detectPM($fullImage);
+        $pm = Scripts::detectPMCached($fullImage, $force, $fromCache);
         if ($pm === null) {
-            // Image nicht lesbar: "unknown" anzeigen, aber nicht merken, damit der nächste Versuch neu erkennt
+            // Image nicht lesbar: "unknown" anzeigen; nicht gemerkt, damit der nächste Versuch neu erkennt
             return self::success($response, ['pm' => 'unknown']);
         }
-        $cache[$fullImage] = $pm;
-        Scripts::setDetectPmCache($cache);
+        if ($fromCache) {
+            return self::success($response, ['pm' => $pm, 'cached' => true]);
+        }
         return self::success($response, ['pm' => $pm]);
     }
 }

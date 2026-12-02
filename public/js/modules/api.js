@@ -135,7 +135,9 @@ export async function detectPM(force = false) {
     const btn = document.getElementById('btnDetectPM');
     const loader = document.getElementById('pmLoader');
 
-    if (!force && pmInput.value && pmInput.value !== 'unknown' && pmInput.value !== 'error' && pmInput.value !== 'detecting...') {
+    // Ein erkannter Wert gilt nur für das Image, für das er erkannt wurde – das Backend übernimmt ihn beim Speichern
+    const known = pmInput.value && !['unknown', 'error', 'detecting...'].includes(pmInput.value);
+    if (!force && known && pmInput.dataset.image === image) {
         return;
     }
 
@@ -148,6 +150,7 @@ export async function detectPM(force = false) {
         const data = await response.json();
         const pm = data.pm || 'unknown';
         pmInput.value = pm;
+        pmInput.dataset.image = image;
 
         const hint = document.getElementById('pmSupportInline');
         if (hint) {

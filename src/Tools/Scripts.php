@@ -74,6 +74,27 @@ class Scripts
         return $args;
     }
 
+    /**
+     * detectPM() mit Cache (pm_cache.json, ein Eintrag pro image:tag) – für den Erkennen-Knopf und das Speichern.
+     * Nur erfolgreiche Erkennungen kommen in den Cache; $force übergeht ihn (z. B. für früher gespeicherte Fehlschläge).
+     *
+     * @param bool|null $fromCache wird true, wenn das Ergebnis aus dem Cache kommt
+     */
+    public static function detectPMCached(string $image, bool $force = false, ?bool &$fromCache = null): ?string
+    {
+        $cache = self::getDetectPMCache();
+        $fromCache = !$force && isset($cache[$image]);
+        if ($fromCache) {
+            return $cache[$image];
+        }
+        $pm = self::detectPM($image);
+        if ($pm !== null) {
+            // Neu einlesen: zwischendurch kann eine andere Anfrage den Cache geschrieben haben
+            self::setDetectPmCache([$image => $pm] + self::getDetectPMCache());
+        }
+        return $pm;
+    }
+
     public static function getDetectPMCache(): array
     {
         $cacheFile = self::getCacheDir() . '/' . self::PM_CACHE_JSON;

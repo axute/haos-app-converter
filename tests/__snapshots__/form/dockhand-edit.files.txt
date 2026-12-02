@@ -103,7 +103,7 @@ webui: 'http://[HOST]:[PORT:3000]/'
     ],
     "auto_update": false,
     "bashio_version": "0.17.5",
-    "detected_pm": "unknown",
+    "detected_pm": "apk",
     "has_startup_script": true,
     "original_cmd": "bun run .\/build\/index.js",
     "original_entrypoint": "\/sbin\/tini -- \/usr\/local\/bin\/docker-entrypoint.sh",

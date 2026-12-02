@@ -7,7 +7,6 @@ use App\File\FileAbstract;
 use App\File\Traits\DataTrait;
 use App\File\Traits\TypeJsonTrait;
 use App\Tools\Crane;
-use App\Tools\Scripts;
 use App\Tools\Webform;
 
 /**
@@ -50,10 +49,8 @@ class MetadataJson extends FileAbstract
     public function updateFromWebUi(Webform $webform): static
     {
         $this->quirks = $webform->isQuirks();
-        $extractImage = $webform->extractFullDockerImageName();
-        if ($extractImage !== null) {
-            // Image nicht lesbar: wie bisher "unknown" speichern (die Metadaten sind kein Cache)
-            $this->detected_pm = Scripts::detectPM($extractImage) ?? 'unknown';
+        if ($webform->extractFullDockerImageName() !== null) {
+            $this->detected_pm = $webform->detectedPm();
         }
         $webform->setIfDefined($this, 'allow_user_env', false);
         $webform->setIfDefined($this, 'bashio_version');
