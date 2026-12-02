@@ -80,4 +80,13 @@ class UploadDownloadTest extends AppTestCase
         $this->assertStringStartsWith("PK", (string)$response->getBody());
         $this->assertFileDoesNotExist(App::getDataDir() . '/.cache/download_app.zip');
     }
+
+    public function testDownloadOfMissingAppIsReportedWithoutServerPath(): void
+    {
+        $request = (new ServerRequestFactory())->createServerRequest('GET', '/apps/missing_app/download');
+        $response = Application::create()->handle($request);
+
+        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame("App 'missing_app' not found", self::message($response));
+    }
 }

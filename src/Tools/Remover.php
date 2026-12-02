@@ -16,14 +16,15 @@ class Remover
         $appDir =  App::get($slug)->getAppDir();
 
         if (!is_dir($appDir)) {
-            throw new \RuntimeException("$appDir is not a directory");
+            // Ohne Serverpfad: die Meldung geht an die Oberfläche
+            throw new \RuntimeException("App '$slug' not found");
         }
 
         // Nur direkte Unterordner des Datenverzeichnisses dürfen gelöscht werden
         $realAppDir = realpath($appDir);
         $realDataDir = realpath(App::getDataDir());
         if ($realAppDir === false || $realDataDir === false || dirname($realAppDir) !== $realDataDir) {
-            throw new \RuntimeException("Refusing to delete $appDir: not inside the data directory");
+            throw new \RuntimeException("Refusing to delete app '$slug': it is not inside the data directory");
         }
 
         // Verzeichnis rekursiv löschen

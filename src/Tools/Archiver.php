@@ -21,7 +21,7 @@ class Archiver
         $appDir = $app->getAppDir();
 
         if (!is_dir($appDir)) {
-            throw new RuntimeException("App directory not found: $appDir");
+            throw new RuntimeException("App '$slug' not found");
         }
 
         $tempDir = App::getDataDir() . '/.cache';
@@ -33,7 +33,7 @@ class Archiver
 
         $zip = new ZipArchive();
         if ($zip->open($zipFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            throw new RuntimeException("Could not create zip file: $zipFile");
+            throw new RuntimeException("Could not create the zip file for app '$slug'");
         }
 
         $files = new RecursiveIteratorIterator(
@@ -64,7 +64,7 @@ class Archiver
 
         $zip = new ZipArchive();
         if ($zip->open($zipFilePath) !== true) {
-            throw new RuntimeException("Could not open zip file: $zipFilePath");
+            throw new RuntimeException("Could not open the zip file");
         }
 
         if (!is_dir($destinationDir)) {
