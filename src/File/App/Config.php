@@ -6,6 +6,7 @@ use App\File\App\Defaults\ConfigYaml as Defaults;
 use App\File\FileAbstract;
 use App\File\Repository\ConverterSettingsJson;
 use App\File\Traits\DataTrait;
+use App\Tools\Bashio;
 use App\Tools\Crane;
 use App\Tools\Version;
 use App\Tools\Webform;
@@ -171,7 +172,7 @@ abstract class Config extends FileAbstract
         $this->startup = Defaults::STARTUP;
         $this->environment = [];
         $this->options = [];
-        $this->addEnvironment('HAOS_CONVERTER_BASHIO_VERSION', $webform->isNotEmpty('bashio_version') ? $webform->bashio_version : '0.17.5');
+        $this->addEnvironment('HAOS_CONVERTER_BASHIO_VERSION', $webform->isNotEmpty('bashio_version') ? $webform->bashio_version : Bashio::DEFAULT_VERSION);
         if ($webform->isNotEmpty('detected_pm')) {
             $this->addEnvironment('HAOS_CONVERTER_PM', $webform->detected_pm);
         }
