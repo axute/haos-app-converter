@@ -76,11 +76,29 @@ class Archiver
         $zip->close();
     }
 
-    public static function checkFiles(string $zipFilePath): ?string
+    // Entpackt höchstens so viel: Upload-Limits (upload_max_filesize) gelten nur für das gepackte ZIP,
+    // stark komprimierbarer Inhalt würde sonst das Datenverzeichnis füllen. Apps sind meist wenige KB bis MB groß
+    public const int MAX_UNPACKED_BYTES = 50 * 1024 * 1024;
+    public const int MAX_ENTRIES = 1000;
+
+    public static function checkFiles(string $zipFilePath, int $maxUnpackedBytes = self::MAX_UNPACKED_BYTES, int $maxEntries = self::MAX_ENTRIES): ?string
     {
         $zip = new ZipFolder();
         if ($zip->open($zipFilePath) !== true) {
             return null;
+        }
+        $entries = $zip->numFiles;
+        if ($entries > $maxEntries) {
+            $zip->close();
+            return "Too many files in the archive ($entries, at most $maxEntries)";
+        }
+        $unpackedBytes = 0;
+        for ($i = 0; $i < $entries; $i++) {
+            $unpackedBytes += $zip->statIndex($i)['size'] ?? 0;
+        }
+        if ($unpackedBytes > $maxUnpackedBytes) {
+            $zip->close();
+            return sprintf('The archive unpacks to %.1f MB, at most %d MB are allowed', $unpackedBytes / 1048576, intdiv($maxUnpackedBytes, 1048576));
         }
         if ($zip->locateName('config.yaml') !== false) {
             $yaml = $zip->getFromName('config.yaml');

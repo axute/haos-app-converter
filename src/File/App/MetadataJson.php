@@ -52,7 +52,8 @@ class MetadataJson extends FileAbstract
         $this->quirks = $webform->isQuirks();
         $extractImage = $webform->extractFullDockerImageName();
         if ($extractImage !== null) {
-            $this->detected_pm = Scripts::detectPm($extractImage);
+            // Image nicht lesbar: wie bisher "unknown" speichern (die Metadaten sind kein Cache)
+            $this->detected_pm = Scripts::detectPM($extractImage) ?? 'unknown';
         }
         $webform->setIfDefined($this, 'allow_user_env', false);
         $webform->setIfDefined($this, 'bashio_version');

@@ -116,6 +116,7 @@ class AppController extends ControllerAbstract
 
     public static function download(Request $request, Response $response, string $slug): Response
     {
+        $zipFile = null;
         try {
             $zipFile = Archiver::zipApp($slug);
             $response->getBody()->write(file_get_contents($zipFile));
@@ -126,6 +127,11 @@ class AppController extends ControllerAbstract
                 ->withHeader('Expires', '0');
         } catch (Exception $e) {
             return self::errorMessage($response, $e);
+        } finally {
+            // Das ZIP wird nur für diese Antwort gebraucht
+            if ($zipFile !== null && is_file($zipFile)) {
+                unlink($zipFile);
+            }
         }
     }
 
@@ -133,12 +139,18 @@ class AppController extends ControllerAbstract
     {
         $uploadedFiles = $request->getUploadedFiles();
         if (empty($uploadedFiles['app_zip'])) {
-            return self::errorMessage($response, 'No file uploaded');
+            // Über post_max_size verwirft PHP den ganzen Request-Body, dann fehlt auch die Datei
+            return self::errorMessage($response, 'No file uploaded (or the request is larger than post_max_size = ' . ini_get('post_max_size') . ')');
         }
 
         $uploadedFile = $uploadedFiles['app_zip'];
         if ($uploadedFile->getError() !== UPLOAD_ERR_OK) {
-            return self::errorMessage($response, 'Upload error: ' . $uploadedFile->getError());
+            return self::errorMessage($response, match ($uploadedFile->getError()) {
+                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'The file is larger than the server allows (upload_max_filesize = ' . ini_get('upload_max_filesize') . ')',
+                UPLOAD_ERR_PARTIAL                        => 'The file was only partially uploaded, please try again',
+                UPLOAD_ERR_NO_FILE                        => 'No file uploaded',
+                default                                   => 'Upload error: ' . $uploadedFile->getError(),
+            });
         }
 
         $filename = $uploadedFile->getClientFilename();

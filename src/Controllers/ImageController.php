@@ -63,9 +63,6 @@ class ImageController extends ControllerAbstract
 
     public static function getImageEnvVars(Request $request, Response $response, string $image = '', string $tag = ''): Response
     {
-        if (empty($image)) {
-            return self::success($response, ['Image Empty']);
-        }
         $fullImage = $image . ($tag ? ':' . $tag : '');
         try {
             $envVars = Crane::i($fullImage)->getEnvVars();
@@ -77,9 +74,6 @@ class ImageController extends ControllerAbstract
 
     public static function getImagePorts(Request $request, Response $response, string $image = '', string $tag = ''): Response
     {
-        if (empty($image)) {
-            return self::success($response, ['Image Empty']);
-        }
         $fullImage = $image . ($tag ? ':' . $tag : '');
         try {
             $ports = Crane::i($fullImage)->getPorts();
@@ -98,16 +92,21 @@ class ImageController extends ControllerAbstract
 
         $fullImage = $image . ($tag ? ':' . $tag : '');
         $cache = Scripts::getDetectPMCache();
+        // force=1 (Button "erneut erkennen") übergeht den Cache, z. B. für früher gespeicherte Fehlschläge
+        $force = !empty($request->getQueryParams()['force']);
 
-        if (isset($cache[$fullImage])) {
+        if (!$force && isset($cache[$fullImage])) {
             return self::success($response, [
                 'pm'     => $cache[$fullImage],
                 'cached' => true
             ]);
         }
 
-        // Cache speichern
         $pm = Scripts::detectPM($fullImage);
+        if ($pm === null) {
+            // Image nicht lesbar: "unknown" anzeigen, aber nicht merken, damit der nächste Versuch neu erkennt
+            return self::success($response, ['pm' => 'unknown']);
+        }
         $cache[$fullImage] = $pm;
         Scripts::setDetectPmCache($cache);
         return self::success($response, ['pm' => $pm]);

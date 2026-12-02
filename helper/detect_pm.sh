@@ -100,8 +100,10 @@ detect_pkg() {
 
     # Wenn wir gar nichts gefunden haben, aber files/history da waren, ist es vielleicht wirklich leer oder unbekannt
     if [ -z "$history" ] && [ -z "$files" ]; then
+        # Image nicht lesbar (Registry nicht erreichbar, Tippfehler): kein Ergebnis, das man cachen darf
         debug "Both history and file list are empty. Result: unknown"
         echo "unknown"
+        exit 2
     else
         debug "Finished checks, no package manager identified. Result: unknown"
         echo "unknown"

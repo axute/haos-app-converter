@@ -9,14 +9,18 @@ class Scripts
     const string CACHE_DIR = '.cache';
     const string PM_CACHE_JSON = 'pm_cache.json';
 
-    public static function detectPM(string $image): string
+    /**
+     * Paketmanager des Images (apk, apt, …, "none" oder "unknown", wenn keiner gefunden wurde).
+     * null, wenn das Image nicht gelesen werden konnte – das Ergebnis darf dann nicht in den Cache.
+     */
+    public static function detectPM(string $image): ?string
     {
         $helperScript = __DIR__ . '/../../helper/detect_pm.sh';
-        $command = "bash " . escapeshellarg($helperScript) . " " . escapeshellarg($image) . " 2>&1";
-        $pm = trim(shell_exec($command));
-
-        if (empty($pm)) {
-            return 'unknown';
+        exec('bash ' . escapeshellarg($helperScript) . ' ' . escapeshellarg($image) . ' 2>/dev/null', $lines, $exitCode);
+        $pm = trim(implode("\n", $lines));
+        if ($exitCode !== 0 || $pm === '') {
+            Logger::log("Package manager detection failed for $image (exit code $exitCode)", 'ERROR');
+            return null;
         }
         return $pm;
     }

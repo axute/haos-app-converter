@@ -144,7 +144,7 @@ export async function detectPM(force = false) {
     if (loader) loader.style.display = 'inline-block';
 
     try {
-        const response = await fetch(`${basePath}/image/${image}/pm/${tag}`);
+        const response = await fetch(`${basePath}/image/${image}/pm/${tag}${force ? '?force=1' : ''}`);
         const data = await response.json();
         const pm = data.pm || 'unknown';
         pmInput.value = pm;
