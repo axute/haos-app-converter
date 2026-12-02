@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Tools\Archiver;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ZipArchive;
 
@@ -45,5 +46,46 @@ class ArchiverTest extends TestCase
         }
 
         $this->assertSame('Too many files in the archive (6, at most 5)', Archiver::checkFiles(self::zip($files), maxEntries: 5));
+    }
+
+    public function testConfigJsonIsAcceptedAndTheZipStaysUnchanged(): void
+    {
+        $path = self::zip(['config.json' => json_encode(['name' => 'Json App', 'image' => 'example/webapp']), 'Dockerfile' => "FROM example/webapp:1.2.3\n"]);
+        $before = md5_file($path);
+
+        $this->assertNull(Archiver::checkFiles($path));
+        $this->assertSame($before, md5_file($path), 'reading converts config.json in memory only');
+    }
+
+    public function testDockerfileMayHaveLinesBeforeFrom(): void
+    {
+        $this->assertNull(Archiver::checkFiles(self::zip([
+            'config.yaml' => "name: Arg\narch: [amd64]\n",
+            'Dockerfile'  => "# syntax=docker/dockerfile:1\nARG BUILD_FROM\nFROM example/webapp:1.2.3\n",
+        ])));
+    }
+
+    public static function invalidApps(): array
+    {
+        return [
+            'no config'          => [['Dockerfile' => "FROM alpine\n"], 'No config.yaml or config.json found!'],
+            'empty image'        => [['config.yaml' => "name: X\nimage: ''\n"], 'Docker Image name empty!'],
+            'no image at all'    => [['config.yaml' => "name: X\n"], 'Dockerimage not found (no Dockerfile, not in config)!'],
+            'Dockerfile w/o FROM'=> [['config.yaml' => "name: X\n", 'Dockerfile' => "RUN echo hi\n"], 'Dockerfile has no FROM line'],
+        ];
+    }
+
+    #[DataProvider('invalidApps')]
+    public function testRejectsInvalidApps(array $files, string $message): void
+    {
+        $this->assertSame($message, Archiver::checkFiles(self::zip($files)));
+    }
+
+    public function testRejectsFilesThatAreNoZip(): void
+    {
+        $path = TEST_DATA_DIR . '/not-a-zip.zip';
+        file_put_contents($path, 'plain text');
+
+        $this->assertSame('The file is not a valid zip archive', Archiver::checkFiles($path));
     }
 }

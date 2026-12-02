@@ -80,18 +80,26 @@ class Repository implements ArchiveAwareInterface
     }
 
     /**
-     * Apps im Archiv für die Import-Auswahl; "exists" = im Datenverzeichnis gibt es den Slug schon.
+     * Apps im Archiv für die Import-Auswahl. Gibt es den Slug im Datenverzeichnis schon: "exists", dessen Version
+     * ("local_version") und ob die lokale Version neuer ist ("local_newer") – Ersetzen wäre dann ein Rückschritt.
      */
     public function preview(): array
     {
-        return array_map(static fn(array $app): array => [
-            'slug'        => $app['slug'],
-            'name'        => $app['name'] ?? $app['slug'],
-            'description' => $app['description'] ?? '',
-            'version'     => $app['version'] ?? null,
-            'image'       => trim(($app['image'] ?? '') . ':' . ($app['image_tag'] ?? ''), ':'),
-            'exists'      => is_dir(App::getDataDir() . '/' . $app['slug']),
-        ], $this->list());
+        return array_map(static function (array $app): array {
+            $exists = is_dir(App::getDataDir() . '/' . $app['slug']);
+            $version = $app['version'] ?? null;
+            $localVersion = $exists ? App::get($app['slug'])->config->version : null;
+            return [
+                'slug'          => $app['slug'],
+                'name'          => $app['name'] ?? $app['slug'],
+                'description'   => $app['description'] ?? '',
+                'version'       => $version,
+                'image'         => trim(($app['image'] ?? '') . ':' . ($app['image_tag'] ?? ''), ':'),
+                'exists'        => $exists,
+                'local_version' => $localVersion,
+                'local_newer'   => is_string($localVersion) && is_string($version) && version_compare($localVersion, $version, '>'),
+            ];
+        }, $this->list());
     }
 
     /**

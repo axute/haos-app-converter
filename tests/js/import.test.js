@@ -13,7 +13,7 @@ const preview = {
     repository: 'Demo Apps',
     apps: [
         { slug: 'alpha', name: 'Alpha <img src=x onerror=alert(1)>', description: 'First app', version: '1.0.0', image: 'example/webapp:1.2.3', exists: false },
-        { slug: 'beta', name: 'Beta', description: '', version: '2.0.0', image: 'example/plain:latest', exists: true },
+        { slug: 'beta', name: 'Beta', description: '', version: '2.0.0', image: 'example/plain:latest', exists: true, local_version: '3.0.0', local_newer: true },
     ],
 };
 
@@ -48,7 +48,9 @@ test('preview lists the apps and leaves existing ones unselected', () => {
     assert.deepEqual(requests, [{ url: '/apps/import/preview', body: { url: 'https://github.com/example/demo-apps' } }]);
     assert.equal(document.getElementById('importRepoName').textContent, 'Demo Apps');
     assert.deepEqual(checkboxes().map(el => [el.value, el.checked]), [['alpha', true], ['beta', false]]);
-    assert.ok(document.getElementById('importAppList').textContent.includes('exists locally'));
+    const listText = document.getElementById('importAppList').textContent;
+    assert.ok(listText.includes('exists locally (3.0.0)'));
+    assert.ok(listText.includes('local version is newer'));
     assert.equal(document.getElementById('importRunBtn').disabled, false);
 });
 
@@ -69,7 +71,11 @@ test('new apps are imported without asking', async () => {
 test('replacing an existing app needs confirmation', async () => {
     checkboxes()[1].checked = true;
     let confirmed;
-    await importer.runImport((message, onConfirm) => { confirmed = onConfirm; assert.ok(message.includes('beta')); });
+    await importer.runImport((message, onConfirm) => {
+        confirmed = onConfirm;
+        assert.ok(message.includes('beta'));
+        assert.ok(message.includes('The local version is newer for: <strong>beta</strong>'));
+    });
 
     assert.equal(requests.at(-1).url, '/apps/import/preview', 'nothing is imported before the confirmation');
     await confirmed();

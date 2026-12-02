@@ -169,7 +169,7 @@ class AppController extends ControllerAbstract
         $uploadedFile->moveTo($tempFile);
 
         try {
-            $result = Archiver::checkFiles($tempFile);
+            $result = Archiver::checkFiles($tempFile, slug: $slug);
             if ($result !== null) {
                 throw new RuntimeException($result);
             }

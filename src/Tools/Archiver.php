@@ -7,7 +7,6 @@ use App\Tools\Archive\ZipFolder;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
-use Symfony\Component\Yaml\Yaml;
 use ZipArchive;
 
 class Archiver
@@ -81,11 +80,11 @@ class Archiver
     public const int MAX_UNPACKED_BYTES = 50 * 1024 * 1024;
     public const int MAX_ENTRIES = 1000;
 
-    public static function checkFiles(string $zipFilePath, int $maxUnpackedBytes = self::MAX_UNPACKED_BYTES, int $maxEntries = self::MAX_ENTRIES): ?string
+    public static function checkFiles(string $zipFilePath, int $maxUnpackedBytes = self::MAX_UNPACKED_BYTES, int $maxEntries = self::MAX_ENTRIES, string $slug = 'upload'): ?string
     {
         $zip = new ZipFolder();
         if ($zip->open($zipFilePath) !== true) {
-            return null;
+            return "The file is not a valid zip archive";
         }
         $entries = $zip->numFiles;
         if ($entries > $maxEntries) {
@@ -100,38 +99,43 @@ class Archiver
             $zip->close();
             return sprintf('The archive unpacks to %.1f MB, at most %d MB are allowed', $unpackedBytes / 1048576, intdiv($maxUnpackedBytes, 1048576));
         }
-        if ($zip->locateName('config.yaml') !== false) {
-            $yaml = $zip->getFromName('config.yaml');
-            $content = Yaml::parse($yaml);
-        } else if ($zip->locateName('config.json') !== false) {
-            $json = $zip->getFromName('config.json');
-            $content = json_decode($json, true);
-        } else {
-            $zip->close();
-            return "No config.yaml or config.json found!";
-        }
-        if ($content === null) {
-            $zip->close();
-            return "Invalid config content";
-        }
-        if (array_key_exists('image', $content)) {
-            $zip->close();
-            if (empty($content['image']) === false) {
-                return null;
-            }
-            return "Docker Image name empty!";
-        }
-        if ($zip->locateName('Dockerfile') === false) {
-            $zip->close();
-            return "Dockerimage not found (no Dockerfile, not in config)!";
-        }
-        $dockerfileContent = $zip->getFromName('Dockerfile');
-        if (str_starts_with($dockerfileContent, 'FROM') === false) {
-            $zip->close();
-            return "Dockerfile does not start with FROM (no simple content?)";
-        }
         $zip->close();
-        return null;
+        return self::checkApp($zipFilePath, $slug);
+    }
 
+    /**
+     * Liest die App direkt aus dem ZIP wie jede andere (config.json wird zu config.yaml, Dockerfile-Parser),
+     * ohne zu entpacken. Änderungen, die das Lesen im ZIP macht, werden verworfen.
+     */
+    private static function checkApp(string $zipFilePath, string $slug): ?string
+    {
+        $archive = new ZipFolder();
+        if ($archive->open($zipFilePath) !== true) {
+            return "The file is not a valid zip archive";
+        }
+        try {
+            $app = App::getByZip($slug, $archive);
+            if ($app->config->isFile() === false) {
+                return "No config.yaml or config.json found!";
+            }
+            if ($app->config->getData() === []) {
+                return "Invalid config content";
+            }
+            $configImage = $app->config->image;
+            if ($configImage !== null) {
+                return $configImage !== '' ? null : "Docker Image name empty!";
+            }
+            if ($app->dockerfile->isFile() === false) {
+                return "Dockerimage not found (no Dockerfile, not in config)!";
+            }
+            // Der Dockerfile-Parser fällt ohne FROM auf alpine zurück – hier zählt, ob es eine FROM-Zeile gibt
+            if (preg_match('/^FROM\s+\S/m', (string)$app->dockerfile->loadFile()) !== 1) {
+                return "Dockerfile has no FROM line";
+            }
+            return null;
+        } finally {
+            $archive->unchangeAll();
+            $archive->close();
+        }
     }
 }

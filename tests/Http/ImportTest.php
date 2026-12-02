@@ -34,7 +34,7 @@ class ImportTest extends AppTestCase
     public function testPreviewListsAppsAndMarksExistingOnes(): void
     {
         self::fakeGithub(self::demoRepository());
-        self::createApp('beta', ['config.yaml' => "name: Local Beta\narch: [amd64]\n"]);
+        self::createApp('beta', ['config.yaml' => "name: Local Beta\nversion: 3.0.0\narch: [amd64]\n"]);
 
         $response = self::post('/apps/import/preview', ['url' => self::URL]);
         $data = self::json($response);
@@ -42,8 +42,9 @@ class ImportTest extends AppTestCase
         $this->assertSame(200, $response->getStatusCode(), (string)$response->getBody());
         $this->assertSame('Demo Apps', $data['repository']);
         $this->assertSame([
-            ['slug' => 'alpha', 'name' => 'Alpha', 'description' => 'First app', 'version' => '1.0.0', 'image' => 'example/webapp:1.2.3', 'exists' => false],
-            ['slug' => 'beta', 'name' => 'Beta', 'description' => '', 'version' => '2.0.0', 'image' => 'example/plain:latest', 'exists' => true],
+            ['slug' => 'alpha', 'name' => 'Alpha', 'description' => 'First app', 'version' => '1.0.0', 'image' => 'example/webapp:1.2.3', 'exists' => false, 'local_version' => null, 'local_newer' => false],
+            // Lokal 3.0.0, im Repo 2.0.0: Ersetzen wäre ein Rückschritt
+            ['slug' => 'beta', 'name' => 'Beta', 'description' => '', 'version' => '2.0.0', 'image' => 'example/plain:latest', 'exists' => true, 'local_version' => '3.0.0', 'local_newer' => true],
         ], $data['apps']);
     }
 

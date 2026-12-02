@@ -25,6 +25,7 @@ function renderApps(apps) {
         checkbox.value = app.slug;
         checkbox.checked = !app.exists;
         checkbox.dataset.exists = app.exists ? '1' : '0';
+        checkbox.dataset.localNewer = app.local_newer ? '1' : '0';
 
         const text = document.createElement('div');
         const title = document.createElement('div');
@@ -37,8 +38,15 @@ function renderApps(apps) {
         if (app.exists) {
             const badge = document.createElement('span');
             badge.className = 'badge bg-warning text-dark ms-2';
-            badge.textContent = 'exists locally';
+            badge.textContent = app.local_version ? `exists locally (${app.local_version})` : 'exists locally';
             title.append(badge);
+            if (app.local_newer) {
+                const newer = document.createElement('span');
+                newer.className = 'badge bg-danger ms-1';
+                newer.textContent = 'local version is newer';
+                newer.title = `Replacing would go back from ${app.local_version} to ${app.version}`;
+                title.append(newer);
+            }
         }
         text.append(title);
         if (app.description) {
@@ -128,11 +136,15 @@ export async function runImport(confirm = haConfirm) {
     }
     const slugs = selected.map(el => el.value);
     const existing = selected.filter(el => el.dataset.exists === '1').map(el => el.value);
+    const downgrades = selected.filter(el => el.dataset.localNewer === '1').map(el => el.value);
     if (existing.length === 0) {
         return postImport(slugs, false);
     }
+    const downgradeNote = downgrades.length
+        ? `<br><br>The local version is newer for: <strong>${downgrades.map(escapeHtml).join(', ')}</strong>`
+        : '';
     confirm(
-        `These apps already exist and will be replaced by the version from the repository. Local changes are lost:<br><strong>${existing.map(escapeHtml).join(', ')}</strong>`,
+        `These apps already exist and will be replaced by the version from the repository. Local changes are lost:<br><strong>${existing.map(escapeHtml).join(', ')}</strong>${downgradeNote}`,
         () => postImport(slugs, true),
         'Replace existing apps',
         'Replace',

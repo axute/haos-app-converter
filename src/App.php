@@ -270,9 +270,4 @@ class App implements ArchiveAwareInterface
         return $filename;
     }
 
-//    public function __destruct()
-//    {
-//        $this->archive->close();
-//    }
-
 }
