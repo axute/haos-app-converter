@@ -30,12 +30,11 @@ CMD []';
         'amd64',
     ];
 
+    // Nur was Home Assistant noch unterstützt (Supervisor ARCH_ALL); armhf, armv7 und i386 sind dort veraltet.
+    // arm64 ist der Docker-Name für aarch64 und wird umbenannt
     public const array ARCHITECTURES = [
         'aarch64',
         'arm64',
         'amd64',
-        'armhf',
-        'armv7',
-        'i386'
     ];
 }

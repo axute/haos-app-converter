@@ -27,7 +27,7 @@ Reference: [Home Assistant app configuration](https://contributors.home-assistan
 | `version` | string | Version of the app. If you are using a docker image with the `image` option, this needs to match the tag of the image that will be used. | ✅ UI + Generator |
 | `slug` | string | Slug of the app. This needs to be unique in the scope of the repository that the app is published in and URI friendly. | ✅ UI + Generator (Auto) |
 | `description` | string | Description of the app. | ✅ UI + Generator |
-| `arch` | list | A list of supported architectures: `aarch64` and `amd64`. The deprecated values `armhf`, `armv7` and `i386` are still accepted, with a warning. | ✅ Generator (Auto-detected via `crane`; a new app is not created if no supported architecture can be determined, an existing app keeps its list if `crane` fails) |
+| `arch` | list | A list of supported architectures: `aarch64` and `amd64`. The deprecated values `armhf`, `armv7` and `i386` are still accepted, with a warning. | ✅ Generator (Auto-detected via `crane`, only `aarch64` and `amd64`; Docker's `arm64` is written as `aarch64`. A new app is not created if no supported architecture can be determined, an existing app keeps its list if `crane` fails. Saving an existing app drops the deprecated values, unless no supported one would be left) |
 
 ## Optional configuration options
 

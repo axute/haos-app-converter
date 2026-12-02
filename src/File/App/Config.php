@@ -146,7 +146,7 @@ abstract class Config extends FileAbstract
     public function updateFromWebui(Webform $webform): static
     {
         $image = $webform->extractFullDockerImageName();
-        $architectures = Crane::i($image)->getArchitectures();
+        $architectures = self::supportedArchitectures(Crane::i($image)->getArchitectures());
         if ($architectures !== []) {
             $this->arch = $architectures;
         } else if (empty($this->arch)) {
@@ -290,8 +290,22 @@ abstract class Config extends FileAbstract
         return $this;
     }
 
+    /**
+     * Nur aarch64 und amd64 (arm64 heißt in Home Assistant aarch64); veraltete wie armv7 fallen weg.
+     */
+    public static function supportedArchitectures(array $architectures): array
+    {
+        $architectures = array_map(static fn($arch) => $arch === 'arm64' ? 'aarch64' : $arch, $architectures);
+        return array_values(array_unique(array_intersect($architectures, Defaults::ARCH)));
+    }
+
     public function jsonSerialize(): array
     {
+        // Bestehende Apps: veraltete Architekturen beim Speichern entfernen. Bliebe keine übrig, bleibt arch wie es ist –
+        // eine leere Liste wäre schlechter (HA böte die App dann gar nicht an)
+        if (is_array($this->arch) && self::supportedArchitectures($this->arch) !== []) {
+            $this->arch = self::supportedArchitectures($this->arch);
+        }
 
 
         if (empty($this->url)) {

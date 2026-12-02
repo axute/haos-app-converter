@@ -352,7 +352,8 @@ class Crane implements Stringable
     {
         $cacheEntry = $this->getCacheEntry(self::MANIFEST, $force);
         if ($cacheEntry !== null) {
-            return $cacheEntry;
+            // Ältere Cache-Einträge können noch armv7 & Co. enthalten
+            return self::reworkArchitectures(array_values(array_intersect($cacheEntry, Dockerfile::ARCHITECTURES)));
         }
         $output = $this->run('manifest ' . escapeshellarg($this));
         $data = $output !== null ? json_decode($output, true) : null;

@@ -24,5 +24,11 @@
     "registry.local:5000/team/app:2.1.0": [
         "amd64",
         "aarch64"
+    ],
+    "example/oldcache:1.0.0": [
+        "amd64",
+        "armv7",
+        "aarch64",
+        "i386"
     ]
 }
