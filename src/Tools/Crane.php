@@ -60,7 +60,8 @@ class Crane implements Stringable
         // crane ls verwenden
         $output = $this->run('ls ' . escapeshellarg($this->image));
         if ($output === null) {
-            return [];
+            // Beim Auffrischen lieber die zuletzt bekannten Tags als gar keine (Registry kurz nicht erreichbar)
+            return $force ? ($this->getCacheEntry(self::TAGS, false) ?? []) : [];
         }
         $tags = explode("\n", trim($output));
         return $this->setCasheEntry(self::TAGS, array_filter($tags, function ($tag) {
@@ -222,6 +223,10 @@ class Crane implements Stringable
         }
     }
 
+    /**
+     * Höchster neuerer Tag mit gleichem Schema (v-Präfix, Pre-Release, Build-Metadaten) je Kategorie:
+     * fix = gleiche Major/Minor, minor = gleiche Major, major = höhere Major. Die Reihenfolge von crane ls spielt keine Rolle.
+     */
     public function getPossibleUpdates(bool $force = false): array
     {
         if (($this->tagUpdateFix !== null || $this->tagUpdateMinor !== null || $this->tagUpdateMajor !== null) && $force === false) {
@@ -231,33 +236,30 @@ class Crane implements Stringable
                 'major' => $this->tagUpdateMajor
             ];
         }
-        // 1. Alle Tags abrufen, um nach neueren Versionen mit gleicher Major/Minor zu suchen
-        $allTags = $this->getTags($force);
-        if (!empty($allTags)) {
-            $currentVersion = Version::fromSemverTag($this->image_tag);
-            // Wenn der aktuelle Tag eine Version ist (z. B. 1.2.3)
-            if ($currentVersion !== null) {
-                foreach ($allTags as $foundTag) {
-                    if (self::sameSchema($foundTag, $this->image_tag) === false) {
-                        continue;
-                    }
-                    $foundVersion = Version::fromSemverTag($foundTag);
-                    if ($foundVersion !== null) {
-                        if ($foundVersion->major == $currentVersion->major && $foundVersion->minor == $currentVersion->minor) {
-                            if (version_compare($foundTag, $this->image_tag, '>')) {
-                                $this->tagUpdateFix = $foundTag;
-                            }
-                        } else if ($foundVersion->major == $currentVersion->major) {
-                            if (version_compare($foundTag, $this->image_tag, '>')) {
-                                $this->tagUpdateMinor = $foundTag;
-                            }
-                        } else if ($foundVersion->major > $currentVersion->major) {
-                            $this->tagUpdateMajor = $foundTag;
-                        }
-                    }
+        $best = ['fix' => null, 'minor' => null, 'major' => null];
+        $currentVersion = Version::fromSemverTag($this->image_tag);
+        if ($currentVersion !== null) {
+            foreach ($this->getTags($force) as $foundTag) {
+                if (self::sameSchema($foundTag, $this->image_tag) === false) {
+                    continue;
+                }
+                $foundVersion = Version::fromSemverTag($foundTag);
+                if ($foundVersion === null || $foundVersion->isNewerThan($currentVersion) === false) {
+                    continue;
+                }
+                $type = match (true) {
+                    $foundVersion->major !== $currentVersion->major => 'major',
+                    $foundVersion->minor !== $currentVersion->minor => 'minor',
+                    default                                         => 'fix',
+                };
+                if ($best[$type] === null || $foundVersion->isNewerThan($best[$type][1])) {
+                    $best[$type] = [$foundTag, $foundVersion];
                 }
             }
         }
+        $this->tagUpdateFix = $best['fix'][0] ?? null;
+        $this->tagUpdateMinor = $best['minor'][0] ?? null;
+        $this->tagUpdateMajor = $best['major'][0] ?? null;
         return [
             'fix'   => $this->tagUpdateFix,
             'minor' => $this->tagUpdateMinor,

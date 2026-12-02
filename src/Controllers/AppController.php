@@ -219,7 +219,8 @@ class AppController extends ControllerAbstract
             'current_tag' => $tag
         ];
         $crane = new Crane($fullImage);
-        $updates = $crane->getPossibleUpdates($force);
+        // Eigener Cache abgelaufen (oder force): Tags neu holen – der crane-Tag-Cache selbst läuft nie ab
+        $updates = $crane->getPossibleUpdates(true);
         $result = array_merge($result, $updates);
 
         $architectures = $crane->getArchitectures();

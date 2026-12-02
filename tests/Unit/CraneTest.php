@@ -96,4 +96,22 @@ class CraneTest extends TestCase
             Crane::i('example/plain:latest')->getPossibleUpdates()
         );
     }
+
+    public function testPicksHighestUpdateRegardlessOfTagOrder(): void
+    {
+        // crane ls liefert Tags oft alphabetisch (1.10.0 vor 1.9.0) – entscheidend ist die höchste Version
+        $this->assertSame(
+            ['fix' => '1.2.5', 'minor' => '1.10.0', 'major' => '3.0.0'],
+            Crane::i('example/unordered:1.2.0')->getPossibleUpdates()
+        );
+    }
+
+    public function testRefreshKeepsKnownTagsWhenCraneFails(): void
+    {
+        // Der Test-Stub für crane schlägt immer fehl
+        $this->assertSame(
+            ['latest', '1.2.3', '1.2.4', '1.2.5-beta', '1.3.0', '2.0.0', 'v1.9.9'],
+            Crane::i('example/webapp:1.2.3')->getTags(force: true)
+        );
+    }
 }
