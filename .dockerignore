@@ -1,0 +1,18 @@
+# Nur was das Image braucht; lokale Installationen und Daten bleiben draußen
+.git
+.github
+.idea
+.phpunit.cache
+vendor
+node_modules
+data
+tests
+docs
+*.md
+package.json
+package-lock.json
+phpunit.xml
+cliff.toml
+docker-compose.yaml
+Dockerfile
+.dockerignore

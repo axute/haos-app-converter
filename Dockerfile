@@ -1,54 +1,38 @@
-# crane aus dem offiziellen Image: feste Version, per Digest gesichert (gibt es für amd64 und arm64,
-# die Plattformen des Workflows; 32-Bit-ARM unterstützt Home Assistant nicht mehr)
+# Werkzeuge aus ihren offiziellen Images: feste Version, per Digest gesichert. Es gibt sie für amd64 und arm64,
+# die Plattformen des Workflows (32-Bit-ARM unterstützt Home Assistant nicht mehr)
 FROM gcr.io/go-containerregistry/crane:v0.22.1@sha256:1f968817b95790bed063f71175aa6b8ff879fa17064020415f3e18bb6e6a36e1 AS crane
+FROM ghcr.io/jqlang/jq:1.8.2@sha256:b9c68867e5766576263a222e91db3de422d802069c7af70440e667a95344e486 AS jq
 
-FROM php:8.3-apache
+# PHP-Abhängigkeiten und Frontend-Assets in eigener Stufe: Composer, git und unzip bleiben aus dem fertigen Image draußen
+FROM composer:2.11.3@sha256:5b2137f112f939a92788ceb5e55f54859d9dbf467a44037cf7760bdda949f365 AS vendor
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-interaction --no-dev --no-autoloader --prefer-dist
+COPY . .
+RUN composer dump-autoload --no-dev --optimize && php install.php
 
-# Apache mod_rewrite aktivieren für Slim Framework
-RUN a2enmod rewrite
+# Basis ohne Digest: jeder Build bekommt die aktuellen Sicherheitsupdates von Debian und PHP 8.5
+FROM php:8.5-apache
 
-# Benötigte System-Abhängigkeiten installieren
-RUN apt-get update && apt-get install -y \
-    unzip \
-    libzip-dev \
-    git \
-    jq \
+# zip-Erweiterung (Upload, Download, Import). Feste Debian-Paketversionen würden den Build brechen, sobald der Mirror
+# sie durch Sicherheitsupdates ersetzt – die Versionen kommen mit dem Basis-Image
+# hadolint ignore=DL3008
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libzip-dev \
     && docker-php-ext-install zip \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && a2enmod rewrite
 
 COPY --from=crane /ko-app/crane /usr/local/bin/crane
-# Arbeitsverzeichnis setzen
+COPY --from=jq /jq /usr/local/bin/jq
+# DocumentRoot auf public/ und .htaccess für das Slim-Routing erlauben
+COPY docker/apache.conf /etc/apache2/sites-available/000-default.conf
+
 WORKDIR /var/www/html
-
-# Composer kopieren (Multi-stage build approach)
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
-
-# Projektdateien kopieren
-COPY . .
-
-# Abhängigkeiten installieren
-RUN composer install --no-interaction --no-dev --optimize-autoloader && php install.php
-
-# Berechtigungen für das Datenverzeichnis setzen
+COPY --from=vendor /app ./
 RUN mkdir -p data && chown -R www-data:www-data data
 
-# Apache DocumentRoot auf /public setzen und AllowOverride aktivieren
-ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
-RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf
-RUN sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
-
-# AllowOverride All setzen, damit .htaccess funktioniert
-RUN echo "<Directory /var/www/html/public>\n\
-    Options Indexes FollowSymLinks\n\
-    AllowOverride All\n\
-    Require all granted\n\
-</Directory>" >> /etc/apache2/apache2.conf
-
-# Port 80 freigeben
 EXPOSE 80
 
-# Entrypoint Script hinzufügen und ausführbar machen
-COPY entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
-
+COPY --chmod=755 entrypoint.sh /usr/local/bin/entrypoint.sh
 ENTRYPOINT ["entrypoint.sh"]
