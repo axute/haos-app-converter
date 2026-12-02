@@ -178,7 +178,8 @@ class App implements ArchiveAwareInterface
             return $this->mergeVersion();
         }
         if ($currentVersion === null) {
-            return $this;
+            // Ohne Version nichts hochzählen, aber z. B. den neuen Image-Tag aus convert trotzdem speichern
+            return $this->save();
         }
         // Version hochzählen
         $parts = explode('.', $currentVersion);

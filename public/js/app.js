@@ -46,6 +46,7 @@ window.addEnvVar = () => addEnvVar();
 window.addPort = () => addPortMapping();
 window.addMap = () => addMapMapping();
 window.selfConvert = selfConvert;
+window.updateAppTag = updateAppTag;
 window.updateVersion = (type) => updateVersion(type);
 window.downloadApp = downloadApp;
 window.toggleVersionFixation = toggleVersionFixation;
@@ -256,7 +257,20 @@ async function handleSettingsSubmit(e) {
 }
 
 async function selfConvert(slug, tag = 'latest') {
-    haConfirm(`Do you want to export the HAOS App Converter (Version: ${tag}) as a Home Assistant app? The internal version will be incremented automatically.`, async () => {
+    convertApp(slug, tag,
+        `Do you want to export the HAOS App Converter (Version: ${tag}) as a Home Assistant app? The internal version will be incremented automatically.`,
+        'Export Converter', 'Export');
+}
+
+// Update-Badges in der App-Liste: Image-Tag einer App anheben (für den Converter selbst derselbe Endpunkt)
+async function updateAppTag(slug, tag) {
+    convertApp(slug, tag,
+        `Do you want to update the app "${slug}" to image tag ${tag}? The app version will be incremented automatically.`,
+        'Update App', 'Update');
+}
+
+function convertApp(slug, tag, message, title, confirmText) {
+    haConfirm(message, async () => {
         try {
             const response = await fetch(`${basePath}/apps/${encodeURIComponent(slug)}/convert/${encodeURIComponent(tag)}`);
             const result = await response.json();
@@ -270,7 +284,7 @@ async function selfConvert(slug, tag = 'latest') {
         } catch (e) {
             haAlert('An error occurred: ' + e.message, 'Error');
         }
-    }, 'Export Converter', 'Export');
+    }, title, confirmText);
 }
 
 async function loadTags(slug) {

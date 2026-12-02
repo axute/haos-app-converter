@@ -46,5 +46,8 @@ class UpdateCheckTest extends AppTestCase
         $this->assertStringContainsString('Fix: 1.0.1', $html);
         $this->assertStringContainsString('Minor: 1.1.0', $html);
         $this->assertStringContainsString('Major: 2.0.0', $html);
+        // Die Badges heben den Tag genau dieser App an
+        $this->assertStringContainsString("updateAppTag('update_check_refresh','1.0.1')", $html);
+        $this->assertStringNotContainsString('Up to date', $html);
     }
 }

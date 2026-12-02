@@ -5,7 +5,7 @@
             {% set has_any_update = true %}
             <span class="badge bg-danger text-white rounded-pill ms-1" style="font-size: 0.7rem; cursor: pointer;"
                   title="Major update available: {{ update.major }} (Current: {{ update.current_tag }})"
-                  onclick="selfConvert( '{{ update.slug }}','{{ update.major }}')">
+                  onclick="updateAppTag('{{ update.slug }}','{{ update.major }}')">
             <span class="mdi mdi-chevron-double-up"></span> Major: {{ update.major }}
         </span>
         {% endif %}
@@ -13,7 +13,7 @@
             {% set has_any_update = true %}
             <span class="badge bg-warning text-dark rounded-pill ms-1" style="font-size: 0.7rem; cursor: pointer;"
                   title="Minor update available: {{ update.minor }} (Current: {{ update.current_tag }})"
-                  onclick="selfConvert('{{ update.slug }}','{{ update.minor }}')">
+                  onclick="updateAppTag('{{ update.slug }}','{{ update.minor }}')">
             <span class="mdi mdi-chevron-up"></span> Minor: {{ update.minor }}
         </span>
         {% endif %}
@@ -21,23 +21,15 @@
             {% set has_any_update = true %}
             <span class="badge bg-info text-dark rounded-pill ms-1" style="font-size: 0.7rem; cursor: pointer;"
                   title="Fix/Patch available: {{ update.fix }} (Current: {{ update.current_tag }})"
-                  onclick="selfConvert('{{ update.slug }}','{{ update.fix }}')">
+                  onclick="updateAppTag('{{ update.slug }}','{{ update.fix }}')">
             <span class="mdi mdi-patch"></span> Fix: {{ update.fix }}
         </span>
         {% endif %}
 
         {% if not has_any_update %}
-            {% if update.has_update %}
-                <span class="badge bg-warning text-dark rounded-pill ms-1" style="font-size: 0.7rem; cursor: pointer;"
-                      title="Image was updated (Remote: {{ update.remote_created|date('d.m.Y H:i') }}). Click to update."
-                      onclick="selfConvert('{{ update.current_tag }}')">
-                <span class="mdi mdi-update"></span> Update available
-            </span>
-            {% else %}
-                <span class="badge bg-success rounded-pill ms-1" style="font-size: 0.7rem;" title="Up to date">
+            <span class="badge bg-success rounded-pill ms-1" style="font-size: 0.7rem;" title="Up to date">
                 <span class="mdi mdi-check"></span> Up to date
             </span>
-            {% endif %}
         {% endif %}
 
         {% if update.architectures is not empty %}

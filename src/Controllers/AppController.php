@@ -212,8 +212,6 @@ class AppController extends ControllerAbstract
 
         $result = [
             'status'      => 'success',
-            'has_update'  => false,
-            'new_tag'     => null,
             'slug'        => $slug,
             'image'       => $fullImage,
             'current_tag' => $tag
