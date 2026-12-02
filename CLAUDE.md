@@ -26,5 +26,5 @@
 ## Umgebung
 - Zielversion ist PHP 8.3; die Applikation läuft im Docker-Container (siehe `Dockerfile`), nicht auf dem Entwicklungsrechner
 - Benötigte Tools für die Entwicklung: PHP 8.3 mit Composer, `npm` (Frontend-Tests), `crane` und `jq` (im Container enthalten)
-- Die Tests brauchen weder Docker noch Netzwerk; für lokale Tests kein `docker` verwenden
+- Die Tests brauchen weder Docker noch Netzwerk
 - Rechnerspezifische Pfade und Einstellungen gehören in die eigene `~/.claude/CLAUDE.md`, nicht ins Repo
