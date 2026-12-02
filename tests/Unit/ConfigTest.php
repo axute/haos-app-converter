@@ -163,7 +163,19 @@ class ConfigTest extends AppTestCase
             'ports_description' => ['80/tcp' => 'x'],
         ]);
 
-        $this->assertSame(['gpio' => true, 'name' => 'App'], $config->jsonSerialize());
+        // apparmor: false schaltet AppArmor ab und muss deshalb stehen bleiben (ohne Angabe ist es in HA an)
+        $this->assertSame(['apparmor' => false, 'gpio' => true, 'name' => 'App'], $config->jsonSerialize());
+    }
+
+    public function testApparmorDefaultIsLeftOutButProfileNameKept(): void
+    {
+        $config = self::newConfig();
+        $config->setData(['name' => 'App', 'apparmor' => true]);
+        $this->assertArrayNotHasKey('apparmor', $config->jsonSerialize());
+
+        $config = self::newConfig();
+        $config->setData(['name' => 'App', 'apparmor' => 'my_profile']);
+        $this->assertSame('my_profile', $config->jsonSerialize()['apparmor']);
     }
 
     public function testSetVersionFromTag(): void

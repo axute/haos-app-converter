@@ -103,6 +103,10 @@ export function startNew(easyMDE, startupScriptEditor, toggleEditableCheckboxes)
 
     document.querySelectorAll('.privileged-checkbox').forEach(el => el.checked = false);
 
+    // AppArmor ist in Home Assistant ohne Angabe an – neue Apps starten deshalb mit eingeschaltetem Schalter
+    const apparmorReset = document.getElementById('apparmor');
+    if (apparmorReset) apparmorReset.checked = true;
+
     const hassioRoleReset = document.getElementById('hassio_role');
     if (hassioRoleReset) hassioRoleReset.value = 'default';
     syncHassioRole();
@@ -371,6 +375,10 @@ export async function editApp(slug, easyMDE, startupScriptEditor, toggleEditable
             el.checked = !!app[flag];
         }
     });
+
+    // Ohne apparmor-Key ist AppArmor an; aus nur bei apparmor: false (ein Profilname zählt als an)
+    const apparmorToggle = document.getElementById('apparmor');
+    if (apparmorToggle) apparmorToggle.checked = app.apparmor !== false;
 
     // Ohne hassio_role-Key nimmt Home Assistant "default"
     const hassioRoleSelect = document.getElementById('hassio_role');

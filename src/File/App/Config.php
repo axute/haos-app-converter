@@ -236,8 +236,8 @@ abstract class Config extends FileAbstract
                 $this->apparmor = $this->getArchive()->slug;
             }
         } else {
-            // Standard-Checkbox steuert booleschen Wert
-            $webform->setIfDefined($this, 'apparmor', false);
+            // Standard-Checkbox steuert booleschen Wert; ohne Angabe gilt wie in Home Assistant true
+            $webform->setIfDefined($this, 'apparmor', true);
         }
 
         foreach (Defaults::_POSSIBLE_FEATURE_FLAGS as $featureFlag) {
@@ -362,7 +362,15 @@ abstract class Config extends FileAbstract
         foreach (Defaults::IGNORED_KEYS as $key) {
             unset($this->{$key});
         }
+        // apparmor: true ist der Standard von Home Assistant und wird weggelassen. false muss stehen bleiben,
+        // sonst wäre AppArmor trotz ausgeschaltetem Schalter an
+        if ($this->apparmor === true || $this->apparmor === null || $this->apparmor === '') {
+            unset($this->apparmor);
+        }
         foreach (Defaults::_POSSIBLE_FEATURE_FLAGS as $featureFlag) {
+            if ($featureFlag === 'apparmor') {
+                continue;
+            }
             if (empty($this->{$featureFlag})) {
                 unset($this->{$featureFlag});
             }
