@@ -1,4 +1,34 @@
 {
+    "ghcr.io/axute/haos-app-converter:v1.9.1": {
+        "architecture": "amd64",
+        "os": "linux",
+        "config": {
+            "ExposedPorts": {
+                "80/tcp": {}
+            },
+            "Entrypoint": [
+                "/entrypoint.sh"
+            ],
+            "Cmd": [
+                "apache2-foreground"
+            ]
+        }
+    },
+    "ghcr.io/axute/haos-app-converter:1.10.0": {
+        "architecture": "amd64",
+        "os": "linux",
+        "config": {
+            "ExposedPorts": {
+                "80/tcp": {}
+            },
+            "Entrypoint": [
+                "/entrypoint.sh"
+            ],
+            "Cmd": [
+                "apache2-foreground"
+            ]
+        }
+    },
     "example/webapp:1.2.3": {
         "architecture": "amd64",
         "os": "linux",

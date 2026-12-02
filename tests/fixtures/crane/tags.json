@@ -1,4 +1,14 @@
 {
+    "ghcr.io/axute/haos-app-converter": [
+        "sha256-4a5b6c7d8e9f.sig",
+        "main",
+        "1.2.0",
+        "latest",
+        "1.10.0",
+        "v1.9.1",
+        "1.10.0-rc.1",
+        "pr-42"
+    ],
     "example/webapp": [
         "latest",
         "1.2.3",

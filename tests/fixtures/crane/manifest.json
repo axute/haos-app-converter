@@ -1,4 +1,12 @@
 {
+    "ghcr.io/axute/haos-app-converter:v1.9.1": [
+        "amd64",
+        "aarch64"
+    ],
+    "ghcr.io/axute/haos-app-converter:1.10.0": [
+        "amd64",
+        "aarch64"
+    ],
     "example/webapp:1.2.3": [
         "amd64",
         "aarch64"
