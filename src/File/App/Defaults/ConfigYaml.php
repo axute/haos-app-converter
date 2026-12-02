@@ -59,7 +59,6 @@ class ConfigYaml
         'stdin',
         'legacy',
         'auth_api',
-        'advanced',
         'realtime',
         'journald',
         'apparmor',
@@ -76,6 +75,11 @@ class ConfigYaml
         'admin',
     ];
     public const string HASSIO_ROLE = 'default';
+    // Ignoriert der Supervisor (seit 2026.03.0 "advanced") und warnt beim Laden – beim Speichern weglassen.
+    // https://contributors.home-assistant.io/apps/reference/configuration/ (Abschnitt "Deprecated keys")
+    public const array IGNORED_KEYS = [
+        'advanced',
+    ];
     // https://contributors.home-assistant.io/apps/reference/security-rating/
     public const int SECURITY_RATING_BASE = 5;
     public const int SECURITY_RATING_MIN = 1;

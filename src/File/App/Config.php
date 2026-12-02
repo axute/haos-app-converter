@@ -61,7 +61,6 @@ use RuntimeException;
  * @property ?bool $stdin
  * @property ?bool $legacy
  * @property ?bool $auth_api
- * @property ?bool $advanced
  * @property ?bool $realtime
  * @property ?bool $journald
  * @property string|bool|null $apparmor
@@ -345,6 +344,9 @@ abstract class Config extends FileAbstract
         // Ohne hassio_api gibt die Rolle keinen Zugriff, manager/admin senken aber das Rating – also weglassen
         if (empty($this->hassio_role) || $this->hassio_role === Defaults::HASSIO_ROLE || $this->hassio_api !== true) {
             unset($this->hassio_role);
+        }
+        foreach (Defaults::IGNORED_KEYS as $key) {
+            unset($this->{$key});
         }
         foreach (Defaults::_POSSIBLE_FEATURE_FLAGS as $featureFlag) {
             if (empty($this->{$featureFlag})) {

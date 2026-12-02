@@ -5,9 +5,6 @@
             <div><strong>Detected PM:</strong> {{ app.detected_pm ?: 'unknown' }}</div>
             <div><strong>Backup:</strong> {{ app.backup ?: 'hot (default)' }}</div>
             <div><strong>Quirks:</strong> {{ app.quirks ? 'Ja' : 'Nein' }}{% if app.allow_user_env %} (User Env: Ja){% endif %}</div>
-            {% if app.advanced %}
-                <div><strong>Advanced:</strong> Ja</div>
-            {% endif %}
             {% if app.host_network %}
                 <div><strong>Host Network:</strong> Ja</div>
             {% endif %}

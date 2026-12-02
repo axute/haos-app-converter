@@ -8,7 +8,7 @@ export const featureFlags = [
     'hassio_api', 'homeassistant_api', 'docker_api', 'full_access',
     'audio', 'video', 'gpio', 'usb', 'uart', 'udev',
     'devicetree', 'kernel_modules', 'stdin', 'legacy', 'auth_api',
-    'advanced', 'realtime', 'journald', 'apparmor', 'discovery'
+    'realtime', 'journald', 'apparmor', 'discovery'
 ];
 
 // hassio_role wirkt nur mit hassio_api – ohne ist die Auswahl gesperrt (und wird nicht gespeichert)
@@ -623,7 +623,6 @@ export async function handleConverterSubmit(easyMDE, startupScriptEditor) {
         stdin: document.getElementById('stdin').checked,
         legacy: document.getElementById('legacy').checked,
         auth_api: document.getElementById('auth_api').checked,
-        advanced: document.getElementById('advanced').checked,
         realtime: document.getElementById('realtime').checked,
         journald: document.getElementById('journald').checked,
         apparmor: document.getElementById('apparmor').checked,
