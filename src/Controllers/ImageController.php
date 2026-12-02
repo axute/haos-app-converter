@@ -16,7 +16,8 @@ class ImageController extends ControllerAbstract
         if (empty($image)) {
             return self::success($response);
         }
-        $tags = Crane::i($image)->getTags();
+        // Ältere Tags als TAGS_MAX_AGE neu holen, sonst zeigt die Auswahl nie neue Versionen
+        $tags = Crane::i($image)->getTags(maxAge: Crane::TAGS_MAX_AGE);
 
         if (empty($tags)) {
             return self::success($response, ['latest']);

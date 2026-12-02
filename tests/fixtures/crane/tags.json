@@ -47,5 +47,8 @@
     ],
     "example/refresh": [
         "1.0.0"
+    ],
+    "example/stale-tags": [
+        "1.0.0"
     ]
 }

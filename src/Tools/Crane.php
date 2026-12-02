@@ -13,6 +13,8 @@ class Crane implements Stringable
     public const string CONFIG = 'config';
     public const string TAGS = 'tags';
     public const string MANIFEST = 'manifest';
+    // Wie lange Tags aus dem Cache als aktuell gelten, wenn ein Aufrufer ein Höchstalter wünscht (Formular)
+    public const int TAGS_MAX_AGE = 6 * 3600;
     public ?string $tagUpdateFix = null;
     public ?string $tagUpdateMinor = null;
     public ?string $tagUpdateMajor = null;
@@ -51,8 +53,15 @@ class Crane implements Stringable
         return $this;
     }
 
-    public function getTags(bool $force = false): array
+    /**
+     * @param int|null $maxAge Sekunden: ältere (oder ohne Zeitstempel gespeicherte) Tags werden neu geholt
+     */
+    public function getTags(bool $force = false, ?int $maxAge = null): array
     {
+        if ($force === false && $maxAge !== null) {
+            $fetchedAt = $this->getTagsFetchedAt();
+            $force = $fetchedAt === null || time() - $fetchedAt > $maxAge;
+        }
         $cacheEntry = $this->getCacheEntry(self::TAGS, $force);
         if ($cacheEntry !== null) {
             return $cacheEntry;
@@ -64,10 +73,32 @@ class Crane implements Stringable
             return $force ? ($this->getCacheEntry(self::TAGS, false) ?? []) : [];
         }
         $tags = explode("\n", trim($output));
-        return $this->setCasheEntry(self::TAGS, array_filter($tags, function ($tag) {
+        $this->setTagsFetchedAt(time());
+        // array_values: Lücken nach dem Filtern würden in JSON zu einem Objekt
+        return $this->setCasheEntry(self::TAGS, array_values(array_filter($tags, function ($tag) {
             return !empty($tag) && !str_contains($tag, "error") && !str_contains($tag, "standard_init_linux");
-        }));
+        })));
+    }
 
+    /**
+     * Wann die Tags dieses Images zuletzt von der Registry geholt wurden (eigene Datei, der Tag-Cache bleibt eine Liste).
+     */
+    private function getTagsFetchedAt(): ?int
+    {
+        $path = $this->getCacheFilePath('tags-fetched');
+        if (!is_file($path)) {
+            return null;
+        }
+        $fetched = json_decode(file_get_contents($path), true);
+        return is_int($fetched[$this->image] ?? null) ? $fetched[$this->image] : null;
+    }
+
+    private function setTagsFetchedAt(int $time): void
+    {
+        $path = $this->getCacheFilePath('tags-fetched');
+        $fetched = is_file($path) ? (json_decode(file_get_contents($path), true) ?: []) : [];
+        $fetched[$this->image] = $time;
+        Converter::writeFileContent($path, json_encode($fetched, JSON_PRETTY_PRINT));
     }
 
     public function getEnvVars(bool $force = false): array
