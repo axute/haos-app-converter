@@ -45,6 +45,12 @@ class DataFolder implements ArchiveInterface
         return true;
     }
 
+    // Schreibt direkt ins Verzeichnis, nichts zu tun
+    public function flush(): bool
+    {
+        return true;
+    }
+
     public function addFile(string $filepath, string $entryname = "", int $start = 0, int $length = 0, int $flags = 0): bool
     {
         if (is_file($filepath)) {

@@ -20,6 +20,12 @@ interface ArchiveInterface
 
     public function close(): bool;
 
+    /**
+     * Geänderte Dateien dauerhaft schreiben und das Archiv weiter benutzbar lassen
+     * (ZipArchive schreibt erst bei close()).
+     */
+    public function flush(): bool;
+
     public function addFile(string $filepath, string $entryname = "", int $start = 0, int $length = 0, int $flags = 0): bool;
 
     public function extractTo(string $pathto, array|string|null $files = null): bool;

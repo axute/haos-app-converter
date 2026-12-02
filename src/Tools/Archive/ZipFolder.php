@@ -17,9 +17,26 @@ class ZipFolder extends ZipArchive implements ArchiveInterface
     // Die meisten Methoden werden automatisch von ZipArchive geerbt.
     // Falls ZipArchive in Zukunft signifikante Änderungen hat, kann hier angepasst werden.
 
+    private string $path = '';
+
     public function open(string $filename, ?int $flags = 0): bool|int
     {
-        return parent::open($filename, $flags ?? 0);
+        $opened = parent::open($filename, $flags ?? 0);
+        if ($opened === true) {
+            $this->path = $filename;
+        }
+        return $opened;
+    }
+
+    /**
+     * ZipArchive schreibt Änderungen erst beim Schließen: schließen und dieselbe Datei wieder öffnen.
+     */
+    public function flush(): bool
+    {
+        if ($this->path === '') {
+            return true;
+        }
+        return $this->close() && parent::open($this->path) === true;
     }
 
     public function getFromName(string $name, int $len = 0, ?int $flags = 0): string|false
@@ -42,8 +59,17 @@ class ZipFolder extends ZipArchive implements ArchiveInterface
         return parent::getStream($name);
     }
 
+    /**
+     * Auch ohne eigenen Ordner-Eintrag: ZIPs aus dem Download (Archiver::zipApp) enthalten nur Dateien.
+     */
     public function isDir(string $directory): bool
     {
-        return $this->getFromName(rtrim($directory, '/') . '/') !== false;
+        $prefix = rtrim($directory, '/') . '/';
+        for ($i = 0; $i < $this->numFiles; $i++) {
+            if (str_starts_with((string)$this->getNameIndex($i), $prefix)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

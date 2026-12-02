@@ -154,15 +154,18 @@ class App implements ArchiveAwareInterface
         return $instances[$slug];
     }
 
+
+    /**
+     * App direkt in einer ZIP-Datei lesen und ändern, ohne sie zu entpacken. Die Dateien liegen im ZIP auf oberster
+     * Ebene (wie bei Download und Upload), der Slug ist der Dateiname ohne .zip. save() schreibt ins ZIP zurück.
+     */
     public static function getByZipFilePath(string $zipFilePath): ?App
     {
         $zipArchive = new ZipFolder();
         if ($zipArchive->open($zipFilePath) !== true) {
-            $slug = pathinfo($zipFilePath, PATHINFO_FILENAME);
-            return App::getByZip($slug, $zipArchive);
+            return null;
         }
-        return null;
-
+        return App::getByZip(pathinfo($zipFilePath, PATHINFO_FILENAME), $zipArchive);
     }
 
     public static function getByZip(string $slug, ArchiveInterface $zipArchiveWrapper): App
@@ -239,6 +242,8 @@ class App implements ArchiveAwareInterface
     public function save(): static
     {
         array_map(fn(FileAbstract $file) => $file->saveFileContent(), $this->getFiles());
+        // Bei einem ZIP landen die Änderungen erst damit in der Datei
+        $this->archive->flush();
         return $this;
     }
 
