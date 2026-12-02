@@ -97,7 +97,8 @@ class App implements ArchiveAwareInterface
 
         // Alphabetisch sortieren nach "name"
         usort($apps, function ($a, $b) {
-            return strcasecmp($a['name'], $b['name']);
+            // "name" ist Pflicht für Home Assistant, kann in einer unfertigen config.yaml aber fehlen
+            return strcasecmp($a['name'] ?? $a['slug'] ?? '', $b['name'] ?? $b['slug'] ?? '');
         });
         return $apps;
     }

@@ -78,9 +78,29 @@ class DataFolder implements ArchiveInterface
         return false;
     }
 
+    /**
+     * Das Verzeichnis ist die Wahrheit: Die Liste aus open() kennt keine Dateien, die danach geschrieben wurden –
+     * weder über dieses Objekt noch von außen. Neue Einträge kommen ans Ende, damit vorhandene Indizes gleich bleiben.
+     */
     public function locateName(string $name, ?int $flags = 0): int|false
     {
-        return array_search($name, $this->files);
+        $path = $this->directory . '/' . $name;
+        if (!(is_file($path) || (str_ends_with($name, '/') && is_dir($path)))) {
+            return false;
+        }
+        return $this->index($name);
+    }
+
+    /** Index eines vorhandenen Eintrags, neue Einträge werden angehängt */
+    private function index(string $name): int
+    {
+        $key = array_search($name, $this->files, true);
+        if ($key === false) {
+            $this->files[] = $name;
+            $this->numFiles = count($this->files);
+            $key = array_key_last($this->files);
+        }
+        return $key;
     }
 
     public function deleteName(string $name): bool
@@ -89,11 +109,11 @@ class DataFolder implements ArchiveInterface
         if (is_file($targetFile)) {
             unlink($targetFile);
         }
-        if (in_array($name, $this->files)) {
-            $key = array_search($name, $this->files);
-            if ($key !== false) {
-                unset($this->files[$key]);
-            }
+        $key = array_search($name, $this->files, true);
+        if ($key !== false) {
+            // Ohne Lücke, sonst passen getNameIndex() und numFiles nicht mehr zusammen
+            array_splice($this->files, $key, 1);
+            $this->numFiles = count($this->files);
         }
         return true;
     }
@@ -102,6 +122,7 @@ class DataFolder implements ArchiveInterface
     {
         $targetFile = $this->directory . '/' . $name;
         Converter::writeFileContent($targetFile, $content);
+        $this->index($name);
         return true;
     }
 

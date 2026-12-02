@@ -50,7 +50,7 @@
     "image_tag": "1.2.3",
     "image_url": "https://hub.docker.com/r/example/webapp",
     "icon_file": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
-    "has_local_icon": false,
+    "has_local_icon": true,
     "allow_user_env": false,
     "auto_update": false,
     "bashio_version": null,
