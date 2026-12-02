@@ -1,4 +1,5 @@
 import { haAlert, haConfirm, showLogs } from './modules/ui.js';
+import { loadImportPreview, runImport } from './modules/import.js';
 import { 
     updateAppMetadata, 
     fetchBashioVersions, 
@@ -59,6 +60,8 @@ window.checkEnvWarnings = checkEnvWarnings;
 window.loadTags = loadTags;
 window.toggleAppInfo = toggleAppInfo;
 window.uploadApp = uploadApp;
+window.loadImportPreview = loadImportPreview;
+window.runImport = () => runImport();
 
 async function uploadApp() {
     const form = document.getElementById('uploadAppForm');

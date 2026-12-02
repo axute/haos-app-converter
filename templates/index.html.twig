@@ -9,6 +9,9 @@
                 <button type="button" class="btn btn-ha-outline btn-sm" data-bs-toggle="modal" data-bs-target="#uploadModal">
                     <span class="mdi mdi-upload me-1"></span>Upload App
                 </button>
+                <button type="button" class="btn btn-ha-outline btn-sm" data-bs-toggle="modal" data-bs-target="#importModal">
+                    <span class="mdi mdi-github me-1"></span>Import from GitHub
+                </button>
                 <button type="button" class="btn btn-ha-primary btn-sm" onclick="startNew()">
                     <span class="mdi mdi-plus me-1"></span>Create New App
                 </button>
@@ -46,4 +49,5 @@
 {% include 'fragments/converter-form.html.twig' %}
 {% include 'fragments/settings-view.html.twig' %}
 {% include 'fragments/upload-modal.html.twig' %}
+{% include 'fragments/import-modal.html.twig' %}
 {% endblock %}

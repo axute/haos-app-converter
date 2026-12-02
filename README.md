@@ -13,6 +13,7 @@ This tool is a web-based converter that transforms any Docker image into a Home 
 - **Health Monitoring**: Integrated support for Docker timeouts and Home Assistant Watchdog (HTTP/HTTPS/TCP).
 - **Advanced Quirks Mode**: Optional wrapper for custom startup scripts and enhanced shell support.
 - **Automated Updates**: One-click updates for base images with version detection.
+- **Import from GitHub**: Restore or take over apps from a Home Assistant app repository on GitHub, e.g. the one the converter exported to.
 
 Detailed information about all supported Home Assistant configuration options and features can be found in our **[Supported Features Documentation](docs/SupportedFeatures.md)**.
 Detailed overview of the **[Frontend Features](docs/frontend-features.md)**.

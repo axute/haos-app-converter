@@ -16,6 +16,7 @@ The main view is used to manage existing apps and start global actions.
     - **Info/Metadata**: Expands additional metadata of the app (e.g., path on the host).
 - **Global Actions**:
     - **Upload App**: Allows uploading an app as a zip file (including validation of `config.yaml`).
+    - **Import from GitHub**: Lists the apps of a Home Assistant app repository on GitHub (default branch or a `/tree/<branch>` link) and imports the selected ones. Apps that exist locally are not preselected; selecting one replaces it after a confirmation.
     - **Create New App**: Opens an empty form to create a new app.
     - **Export Converter**: Converts the converter itself (self-update/export) with optional tag selection.
     - **Settings**: Opens the repository settings.

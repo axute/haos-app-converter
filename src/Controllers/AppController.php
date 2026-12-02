@@ -3,9 +3,11 @@
 namespace App\Controllers;
 
 use App\App;
+use App\Repository;
+use App\Tools\Archive\GithubRepository;
 use App\File\App\Defaults\Dockerfile;
 use App\File\Repository\RepositoryYaml;
-use App\Tools\{Archiver, Bashio, Converter, Crane, Remover};
+use App\Tools\{Archiver, Bashio, Converter, Crane, Logger, Remover};
 use Exception;
 use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as Request};
 use RuntimeException;
@@ -197,6 +199,76 @@ class AppController extends ControllerAbstract
                 unlink($tempFile);
             }
         }
+    }
+
+    /**
+     * Apps eines GitHub-Repos für die Import-Auswahl (POST /apps/import/preview, Body {"url": "..."}).
+     */
+    public static function importPreview(Request $request, Response $response): Response
+    {
+        try {
+            $repository = self::openGithubRepository($request);
+            return self::success($response, [
+                'status'     => 'success',
+                'repository' => $repository->getName(),
+                'apps'       => $repository->preview(),
+            ]);
+        } catch (Exception $e) {
+            return self::errorMessage($response, $e);
+        }
+    }
+
+    /**
+     * Gewählte Apps aus einem GitHub-Repo importieren (POST /apps/import, Body {"url", "slugs": [...], "replace": bool}).
+     * Vorhandene Apps werden nur mit replace: true ersetzt, sonst übersprungen.
+     */
+    public static function import(Request $request, Response $response): Response
+    {
+        try {
+            $repository = self::openGithubRepository($request);
+            $data = json_decode((string)$request->getBody(), true) ?? [];
+            $slugs = array_values(array_filter((array)($data['slugs'] ?? []), 'is_string'));
+            if ($slugs === []) {
+                return self::errorMessage($response, 'No apps selected');
+            }
+            $replace = ($data['replace'] ?? false) === true;
+            $imported = [];
+            $skipped = [];
+            foreach ($slugs as $slug) {
+                try {
+                    $repository->importApp($slug, $replace);
+                    $imported[] = $slug;
+                } catch (Exception $e) {
+                    Logger::error("Import of '$slug' failed", $e);
+                    $skipped[] = ['slug' => $slug, 'message' => $e->getMessage()];
+                }
+            }
+            if ($imported !== []) {
+                RepositoryYaml::instance()->ensureExists();
+            }
+            return self::success($response, [
+                'status'   => 'success',
+                'imported' => $imported,
+                'skipped'  => $skipped,
+            ]);
+        } catch (Exception $e) {
+            return self::errorMessage($response, $e);
+        }
+    }
+
+    private static function openGithubRepository(Request $request): Repository
+    {
+        $data = json_decode((string)$request->getBody(), true) ?? [];
+        $url = trim((string)($data['url'] ?? ''));
+        // Nur GitHub-URLs: open() würde sonst auch lokale ZIP-Dateien auf dem Server öffnen
+        if (GithubRepository::isGithubUrl($url) === false) {
+            throw new RuntimeException('Please enter a GitHub repository URL like https://github.com/<owner>/<repo>');
+        }
+        $archive = new GithubRepository();
+        if ($archive->open($url) !== true) {
+            throw new RuntimeException('The downloaded repository archive could not be opened');
+        }
+        return new Repository($archive);
     }
 
     public static function checkImageUpdate(Request $request, Response $response, string $slug): Response
