@@ -3,13 +3,13 @@
 namespace Tests\Unit;
 
 use App\App;
-use App\File\Repository\RepositoryYaml;
 use App\Service\ActionNotAllowedException;
 use App\Service\AppService;
 use App\Tools\Converter;
 use InvalidArgumentException;
 use Symfony\Component\Yaml\Yaml;
 use Tests\AppTestCase;
+use Tests\RestoresRepositoryYaml;
 
 /**
  * AppService: gemeinsame Logik für die Oberfläche und den MCP-Server. Die HTTP-Tests prüfen dasselbe über die
@@ -17,23 +17,7 @@ use Tests\AppTestCase;
  */
 class AppServiceTest extends AppTestCase
 {
-    private ?string $repositoryYaml = null;
-    private array $repositoryData = [];
-
-    // save() legt repository.yaml über RepositoryYaml::instance() an – das Objekt teilen sich alle Tests
-    protected function setUp(): void
-    {
-        $file = App::getDataDir() . '/repository.yaml';
-        $this->repositoryYaml = is_file($file) ? file_get_contents($file) : null;
-        $this->repositoryData = RepositoryYaml::instance()->getData();
-    }
-
-    protected function tearDown(): void
-    {
-        $file = App::getDataDir() . '/repository.yaml';
-        $this->repositoryYaml === null ? @unlink($file) : file_put_contents($file, $this->repositoryYaml);
-        RepositoryYaml::instance()->setData($this->repositoryData);
-    }
+    use RestoresRepositoryYaml;
 
     public function testSaveCreatesTheAppFromItsName(): void
     {
@@ -42,6 +26,46 @@ class AppServiceTest extends AppTestCase
         $this->assertSame('service_app', $app->slug);
         $this->assertSame('Service App', AppService::get('service_app')['name']);
         $this->assertSame($app->getAppDir(), AppService::path($app));
+    }
+
+    public function testUpdateKeepsEverythingNotGiven(): void
+    {
+        $app = AppService::save([
+            'name' => 'Update Me', 'image' => 'example/webapp', 'image_tag' => '1.2.3', 'version' => '1.0.0',
+            'ports_data' => ['ports' => ['8080/tcp' => 8080], 'descriptions' => ['8080/tcp' => 'Web']],
+            'env_vars'   => [['key' => 'TZ', 'value' => 'UTC', 'editable' => false], ['key' => 'LEVEL', 'value' => 'info', 'editable' => true]],
+            'allow_user_env' => true,
+            'map' => [['folder' => 'share', 'mode' => 'rw', 'path' => null]],
+        ]);
+
+        AppService::update($app->slug, [
+            'environment'  => ['TZ' => 'Europe/Berlin', 'NEW' => '1'],
+            'ports'        => ['8080/tcp' => 18080, '9000/tcp' => null],
+            'ingress_port' => 8080,
+            'privileged'   => ['NET_ADMIN'],
+        ]);
+
+        $config = Yaml::parseFile($app->getAppDir() . '/config.yaml');
+        $this->assertSame(['TZ' => 'Europe/Berlin', 'NEW' => '1'], array_diff_key($config['environment'], ['HAOS_CONVERTER_BASHIO_VERSION' => 1]));
+        $this->assertSame(['LEVEL' => 'info'], array_diff_key($config['options'], ['env_vars' => 1]), 'editable variables stay');
+        $this->assertSame(['8080/tcp' => 18080, '9000/tcp' => null], $config['ports']);
+        $this->assertSame(['8080/tcp' => 'Web'], $config['ports_description'], 'descriptions of kept ports stay');
+        $this->assertTrue($config['ingress']);
+        $this->assertSame(['NET_ADMIN'], $config['privileged']);
+        $this->assertSame([['type' => 'share', 'read_only' => false]], $config['map'], 'unchanged');
+        $this->assertSame('Update Me', $config['name']);
+
+        AppService::update($app->slug, ['ingress_port' => null]);
+        $this->assertArrayNotHasKey('ingress', Yaml::parseFile($app->getAppDir() . '/config.yaml'), 'null turns ingress off');
+    }
+
+    public function testUpdateRejectsUnknownSettings(): void
+    {
+        $app = AppService::save(['name' => 'Update Unknown', 'image' => 'example/webapp', 'image_tag' => '1.2.3']);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage("Unknown setting 'version'");
+        AppService::update($app->slug, ['version' => '9.9.9']);
     }
 
     public function testSaveNeedsSlugOrName(): void

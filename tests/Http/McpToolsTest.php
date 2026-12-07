@@ -3,12 +3,12 @@
 namespace Tests\Http;
 
 use App\App;
-use App\File\Repository\RepositoryYaml;
 use App\Http\Application;
 use App\Tools\Converter;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Symfony\Component\Yaml\Yaml;
 use Tests\AppTestCase;
+use Tests\RestoresRepositoryYaml;
 
 /**
  * Werkzeuge des MCP-Servers über JSON-RPC an /mcp. Sie nutzen App\Service\* – hier steht, was ein MCP-Client sieht:
@@ -16,23 +16,7 @@ use Tests\AppTestCase;
  */
 class McpToolsTest extends AppTestCase
 {
-    private ?string $repositoryYaml = null;
-    private array $repositoryData = [];
-
-    // create_app legt repository.yaml über RepositoryYaml::instance() an – das Objekt teilen sich alle Tests
-    protected function setUp(): void
-    {
-        $file = App::getDataDir() . '/repository.yaml';
-        $this->repositoryYaml = is_file($file) ? file_get_contents($file) : null;
-        $this->repositoryData = RepositoryYaml::instance()->getData();
-    }
-
-    protected function tearDown(): void
-    {
-        $file = App::getDataDir() . '/repository.yaml';
-        $this->repositoryYaml === null ? @unlink($file) : file_put_contents($file, $this->repositoryYaml);
-        RepositoryYaml::instance()->setData($this->repositoryData);
-    }
+    use RestoresRepositoryYaml;
 
     private static function rpc(string $method, array $params = []): array
     {
@@ -74,7 +58,7 @@ class McpToolsTest extends AppTestCase
         $tools = array_column(self::rpc('tools/list')['result']['tools'], null, 'name');
 
         $this->assertSame(
-            ['list_apps', 'get_app', 'get_image_tags', 'inspect_image', 'check_app_update', 'create_app', 'set_app_image_tag', 'set_version_fixation', 'delete_app'],
+            ['list_apps', 'get_app', 'get_image_tags', 'inspect_image', 'check_app_update', 'create_app', 'update_app', 'set_app_image_tag', 'set_version_fixation', 'delete_app'],
             array_keys($tools)
         );
         foreach (['list_apps', 'get_app', 'get_image_tags', 'inspect_image', 'check_app_update'] as $name) {
@@ -162,6 +146,36 @@ class McpToolsTest extends AppTestCase
         $this->assertSame(-32602, $response['error']['code']);
     }
 
+    public function testUpdateAppChangesOnlyWhatIsGiven(): void
+    {
+        AppServiceForMcp::create();
+
+        $result = self::call('update_app', ['slug' => 'mcp_update_app', 'changes' => [
+            'description' => 'Changed by MCP',
+            'environment' => ['TZ' => 'Europe/Berlin'],
+            'features'    => ['host_network' => true],
+        ]]);
+
+        $this->assertSame(['updated', 'mcp_update_app'], [$result['status'], $result['slug']]);
+        $config = Yaml::parseFile(App::getDataDir() . '/mcp_update_app/config.yaml');
+        $this->assertSame('Changed by MCP', $config['description']);
+        $this->assertSame('Europe/Berlin', $config['environment']['TZ']);
+        $this->assertTrue($config['host_network']);
+        $this->assertSame(['8080/tcp' => 8080], $config['ports'], 'unchanged');
+        $this->assertSame('Update App', $config['name'], 'unchanged');
+    }
+
+    public function testUpdateAppRejectsUnknownSettings(): void
+    {
+        AppServiceForMcp::create();
+
+        $response = self::rpc('tools/call', ['name' => 'update_app', 'arguments' => ['slug' => 'mcp_update_app', 'changes' => ['version' => '9.9.9']]]);
+
+        // Das Schema erlaubt nur bekannte Felder – Prüfung durch das SDK oder durch AppService::update()
+        $this->assertTrue(isset($response['error']) || ($response['result']['isError'] ?? false), json_encode($response));
+        $this->assertSame("App 'mcp_missing' not found", self::fails('update_app', ['slug' => 'mcp_missing', 'changes' => ['description' => 'x']]));
+    }
+
     public function testSetImageTagAndVersionFixation(): void
     {
         self::newApp('mcp_tag');
@@ -179,5 +193,25 @@ class McpToolsTest extends AppTestCase
 
         self::createApp(Converter::SLUG, ['config.yaml' => "name: HAOS App Converter\narch: [amd64]\n"]);
         $this->assertSame('System app cannot be deleted', self::fails('delete_app', ['slug' => Converter::SLUG]));
+    }
+}
+
+/**
+ * Eine App, wie die Oberfläche sie anlegt (vollständige Formulardaten)
+ */
+final class AppServiceForMcp
+{
+    public static function create(): void
+    {
+        \App\Service\AppService::save([
+            'name'       => 'Update App',
+            'slug'       => 'mcp_update_app',
+            'image'      => 'example/webapp',
+            'image_tag'  => '1.2.3',
+            'version'    => '1.0.0',
+            'ports_data' => ['ports' => ['8080/tcp' => 8080], 'descriptions' => []],
+            'env_vars'   => [['key' => 'TZ', 'value' => 'UTC', 'editable' => false], ['key' => 'LEVEL', 'value' => 'info', 'editable' => true]],
+            'allow_user_env' => true,
+        ]);
     }
 }

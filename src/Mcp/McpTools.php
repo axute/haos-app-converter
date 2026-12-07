@@ -3,6 +3,8 @@
 namespace App\Mcp;
 
 use App\App;
+use App\File\App\Defaults\ConfigYaml;
+use App\Service\AppForm;
 use App\Service\AppService;
 use App\Service\ImageService;
 use App\Tools\Converter;
@@ -95,6 +97,60 @@ final class McpTools
                 'ingress_port'     => ['type' => 'integer', 'minimum' => 1, 'maximum' => 65535, 'description' => 'Port of the web interface, shown inside Home Assistant (ingress)'],
                 'version_fixation' => ['type' => 'boolean', 'description' => 'App version follows the image tag'],
             ], ['name', 'image']),
+        );
+        $builder->addTool(
+            self::updateApp(...),
+            name: 'update_app',
+            title: 'Update app',
+            description: 'Changes settings of an existing app; everything not given stays as it is. Saved the same way as the edit form of the converter. Use get_app to see the current settings and set_app_image_tag to update the image tag.',
+            annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true),
+            inputSchema: self::schema([
+                'slug'    => self::SLUG,
+                'changes' => [
+                    'type'                 => 'object',
+                    'description'          => 'Only the settings to change',
+                    'additionalProperties' => false,
+                    'properties'           => [
+                        'name'             => ['type' => 'string'],
+                        'description'      => ['type' => 'string'],
+                        'long_description' => ['type' => 'string', 'description' => 'README text (Markdown)'],
+                        'url'              => ['type' => 'string'],
+                        'image'            => self::IMAGE,
+                        'startup_script'   => ['type' => 'string', 'description' => 'Shell script run before the image\'s command (turns on quirks mode)'],
+                        'backup'           => ['type' => 'string', 'enum' => ['hot', 'cold']],
+                        'tmpfs'            => ['type' => 'boolean'],
+                        'hassio_role'      => ['type' => 'string', 'enum' => ['default', 'homeassistant', 'backup', 'manager', 'admin'], 'description' => 'Only with the feature hassio_api'],
+                        'version_fixation' => ['type' => 'boolean'],
+                        'timeout'          => ['type' => ['integer', 'null']],
+                        'watchdog'         => ['type' => ['string', 'null'], 'description' => 'e.g. "http://[HOST]:[PORT:8080]/health" or "tcp://[HOST]:[PORT:8080]"'],
+                        'ports'            => ['type' => 'object', 'description' => 'All ports: container port with protocol → host port or null, e.g. {"8080/tcp": 8080}', 'additionalProperties' => ['type' => ['integer', 'null']]],
+                        'environment'      => ['type' => 'object', 'description' => 'All fixed environment variables; editable ones (app options) stay', 'additionalProperties' => ['type' => 'string']],
+                        'ingress_port'     => ['type' => ['integer', 'null'], 'description' => 'Port of the web interface inside Home Assistant; null turns ingress off'],
+                        'webui_port'       => ['type' => ['integer', 'null'], 'description' => 'Port for the "Open web UI" link when ingress is off'],
+                        'map'              => [
+                            'type'        => 'array',
+                            'description' => 'All folder mappings',
+                            'items'       => [
+                                'type'       => 'object',
+                                'properties' => [
+                                    'type'      => ['type' => 'string', 'enum' => ConfigYaml::MAPPINGS],
+                                    'read_only' => ['type' => 'boolean'],
+                                    'path'      => ['type' => 'string', 'description' => 'Mount point in the container, default depends on the type'],
+                                ],
+                                'required'   => ['type'],
+                            ],
+                        ],
+                        'features'         => [
+                            'type'                 => 'object',
+                            'description'          => 'Switches to turn on or off, e.g. {"host_network": true}',
+                            'propertyNames'        => ['enum' => AppForm::FEATURE_FLAGS],
+                            'additionalProperties' => ['type' => 'boolean'],
+                        ],
+                        'privileged'       => ['type' => 'array', 'description' => 'All Linux capabilities', 'items' => ['type' => 'string', 'enum' => AppForm::PRIVILEGES]],
+                        'apparmor'         => ['type' => 'boolean', 'description' => 'AppArmor with the Home Assistant default profile'],
+                    ],
+                ],
+            ], ['slug', 'changes']),
         );
         $builder->addTool(
             self::setAppImageTag(...),
@@ -203,6 +259,14 @@ final class McpTools
             }
             $app = AppService::save($data);
             return ['status' => 'created', 'slug' => $app->slug] + self::details($app->slug);
+        });
+    }
+
+    private static function updateApp(string $slug, array $changes): array
+    {
+        return self::run(static function () use ($slug, $changes) {
+            $app = AppService::update(self::existing($slug), $changes);
+            return ['status' => 'updated', 'slug' => $app->slug] + self::details($app->slug);
         });
     }
 

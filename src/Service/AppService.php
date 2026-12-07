@@ -61,6 +61,74 @@ final class AppService
         return $app;
     }
 
+    /** Einstellungen, die update() direkt ins Formular übernimmt */
+    public const array UPDATABLE_FIELDS = [
+        'name', 'description', 'long_description', 'url', 'image', 'image_tag', 'startup_script',
+        'backup', 'tmpfs', 'hassio_role', 'version_fixation', 'timeout', 'watchdog',
+    ];
+
+    /**
+     * Einstellungen einer App ändern, alles andere bleibt: aktuelle Formulardaten (AppForm) laden, die Änderungen
+     * eintragen und wie die Oberfläche speichern. Neben UPDATABLE_FIELDS:
+     * ports ({"8080/tcp": 8080}), environment (feste Variablen, ersetzt alle festen), ingress_port (null schaltet
+     * Ingress aus), webui_port, map ([{type, read_only, path}]), features ({host_network: true, …}), privileged ([…]),
+     * apparmor (true/false).
+     *
+     * @param array<string, mixed> $changes
+     */
+    public static function update(string $slug, array $changes): App
+    {
+        if (!self::exists($slug)) {
+            throw new InvalidArgumentException("App '$slug' not found");
+        }
+        $form = AppForm::fromApp($slug, self::get($slug));
+        foreach ($changes as $key => $value) {
+            match (true) {
+                in_array($key, self::UPDATABLE_FIELDS, true) => $form[$key] = $value,
+                $key === 'ports'        => $form['ports_data'] = [
+                    'ports'        => (array)$value,
+                    'descriptions' => array_intersect_key($form['ports_data']['descriptions'], (array)$value),
+                ],
+                $key === 'environment'  => $form['env_vars'] = [
+                    ...array_map(
+                        static fn($name, $val) => ['key' => (string)$name, 'value' => (string)$val, 'editable' => false],
+                        array_keys((array)$value),
+                        array_values((array)$value),
+                    ),
+                    // Änderbare Variablen (Optionen der App) bleiben
+                    ...array_values(array_filter($form['env_vars'], static fn($env) => $env['editable'])),
+                ],
+                $key === 'ingress_port' => [$form['ingress'], $form['ingress_port']] = [$value !== null, $value],
+                $key === 'webui_port'   => $form['webui_port'] = $value,
+                $key === 'map'          => $form['map'] = array_map(static fn(array $entry) => [
+                    'folder' => $entry['type'] ?? null,
+                    'mode'   => ($entry['read_only'] ?? true) ? 'ro' : 'rw',
+                    'path'   => $entry['path'] ?? null,
+                ], (array)$value),
+                $key === 'features'     => $form = self::applyFeatures($form, (array)$value),
+                $key === 'privileged'   => $form['privileged'] = array_values((array)$value),
+                $key === 'apparmor'     => [$form['apparmor'], $form['apparmor_custom'], $form['apparmor_name']] = [(bool)$value, false, ''],
+                default                 => throw new InvalidArgumentException("Unknown setting '$key'"),
+            };
+        }
+        if (array_key_exists('image', $changes) && $changes['image'] !== self::get($slug)['image']) {
+            // Wie das Formular bei einem anderen Image: Paketmanager neu bestimmen (Cache oder Registry)
+            $form['detected_pm'] = '';
+        }
+        return self::save($form);
+    }
+
+    private static function applyFeatures(array $form, array $features): array
+    {
+        foreach ($features as $flag => $enabled) {
+            if (!in_array($flag, AppForm::FEATURE_FLAGS, true)) {
+                throw new InvalidArgumentException("Unknown feature '$flag'");
+            }
+            $form[$flag] = (bool)$enabled;
+        }
+        return $form;
+    }
+
     /**
      * Schalter der App-Liste speichern; nur EDITABLE_METADATA mit true/false
      *
