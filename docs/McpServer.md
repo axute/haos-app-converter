@@ -5,15 +5,48 @@ ESPHome Device Builder: its tools appear as an own set under **Settings → Syst
 (`/api/mcp/mcp-<slug of the converter app>`). Assistants in Home Assistant, or an AI app connected to Home Assistant's
 MCP server (e.g. Claude), can then list, create and change apps of the converter.
 
-## Setup
+## Turn it on
 
-1. Export the converter ("Export Converter") with a version that has the MCP server and install or update the app. Its
-   `config.yaml` then lists `discovery: [mcp]`.
-2. At startup the converter announces `http://<app hostname>:80/mcp` together with a token to the Supervisor.
-3. Home Assistant shows **HAOS App Converter** as discovered (Settings → Devices & services). Confirm it once.
+### 1. Let Home Assistant find the converter
 
-The token is created at the first start and kept in the app's private `/data/mcp_token`. Home Assistant sends it as
-`Authorization: Bearer …`; without it `/mcp` answers 401.
+1. Install or update the **HAOS App Converter** app to a version with the MCP server (2.2.0 or newer, from the
+   repository [axute/hassio-addons-converted](https://github.com/axute/hassio-addons-converted), or your own export via
+   "Export Converter"). Its `config.yaml` lists `discovery: [mcp]`.
+2. Start the app. Its log shows `MCP: announced http://<app hostname>:80/mcp to Home Assistant`.
+3. Go to **Settings → Devices & services**. Under **Discovered**, **HAOS App Converter** (Model Context Protocol
+   Client) appears. Select **Add** and confirm.
+
+Home Assistant now connects to the converter with a token the app created at its first start (kept in the app's
+private `/data/mcp_token`). Nothing to type in.
+
+### 2a. Use it in Assist
+
+1. Go to **Settings → Voice assistants** and open the assistant you use.
+2. Pick a conversation agent that can use tools (e.g. OpenAI, Anthropic, Google, Ollama) and open its options
+   (gear next to the agent, or the agent's entry under Devices & services → Configure).
+3. Under **Control Home Assistant**, tick **HAOS App Converter** (next to **Assist** if you also want device control).
+
+Then ask, for example: "Which apps are in the converter?" or "Is there an update for the LibreOffice app?"
+
+### 2b. Use it from an AI app (e.g. Claude)
+
+Home Assistant's own MCP server passes the converter's tools on:
+
+1. Go to **Settings → System → AI → Model Context Protocol**.
+2. Copy the **main URL** (`…/api/mcp`, all tool sets) or the individual URL of **HAOS App Converter**
+   (`…/api/mcp/mcp-<slug>`, only the converter's tools). Both need an administrator account.
+3. Add it to your AI app. Claude Code, for example:
+
+   ```bash
+   claude mcp add --transport http home-assistant https://<your-home-assistant>/api/mcp/mcp-<slug>
+   ```
+
+   Then log in once with `/mcp` → home-assistant (OAuth in the browser).
+
+### Turn it off
+
+**Settings → Devices & services → Model Context Protocol Client → HAOS App Converter → ⋮ → Disable.** The app keeps
+running; only Home Assistant stops using its tools. Without a token nobody else can reach `/mcp`.
 
 ## Tools
 

@@ -56,6 +56,9 @@ class ConverterSelfTest extends AppTestCase
         $this->assertFileEquals(__DIR__ . '/../../icon.png', self::appFile('icon.png'));
         $this->assertTrue(json_decode(file_get_contents(self::appFile('metadata.json')), true)['version_fixation']);
         $this->assertSame(['mcp'], $config['discovery'], 'entrypoint.sh announces the MCP server');
+        $readme = file_get_contents(self::appFile('README.md'));
+        $this->assertStringContainsString('## MCP server', $readme, 'the app page in Home Assistant explains how to turn it on');
+        $this->assertStringContainsString('Settings → Devices & services → Discovered', $readme);
         $this->assertFileDoesNotExist(self::appFile('run.sh'), 'no quirks mode: the image starts as it is');
         $this->assertArrayNotHasKey('HAOS_CONVERTER_MCP_PORT', $config['environment']);
     }
