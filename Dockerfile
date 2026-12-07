@@ -35,4 +35,8 @@ RUN mkdir -p data && chown -R www-data:www-data data
 EXPOSE 80
 
 COPY --chmod=755 entrypoint.sh /usr/local/bin/entrypoint.sh
+
+# Version für den MCP-Server (serverInfo); docker-publish.yml setzt sie aus dem Release-Tag
+ARG CONVERTER_VERSION=dev
+ENV CONVERTER_VERSION=${CONVERTER_VERSION}
 ENTRYPOINT ["entrypoint.sh"]

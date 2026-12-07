@@ -9,6 +9,7 @@ use App\Controllers\FragmentController;
 use App\Controllers\ImageController;
 use App\Controllers\IndexController;
 use App\Controllers\SettingsController;
+use App\Mcp\McpServer;
 use App\Tools\Converter;
 use App\Tools\Logger;
 use Psr\Http\Message\ResponseInterface;
@@ -132,5 +133,8 @@ class Application
         // Repository Einstellungen
         $app->get('/settings', SettingsController::get(...));
         $app->post('/settings', SettingsController::update(...));
+
+        // MCP-Server (Streamable HTTP): POST für JSON-RPC, GET/DELETE beantwortet das SDK selbst
+        $app->map(['GET', 'POST', 'DELETE', 'OPTIONS'], '/mcp', fn(ServerRequestInterface $request) => McpServer::handle($request));
     }
 }

@@ -23,7 +23,8 @@
     "npm-asset/easymde": "^2.18",
     "npm-asset/codemirror": "^5.65",
     "npm-asset/font-awesome": "^4.7",
-    "npm-asset/mdi--font": "^7.4"
+    "npm-asset/mdi--font": "^7.4",
+    "mcp/sdk": "0.10.0"
   },
   "autoload": {
     "psr-4": {
@@ -43,7 +44,8 @@
   },
   "config": {
     "allow-plugins": {
-      "composer/installers": true
+      "composer/installers": true,
+      "php-http/discovery": false
     }
   }
 }

@@ -6,6 +6,8 @@
 - `converter` ist das Projekt/Tool selber
 - `/src/` ist der PHP-8.5 Teil
 - `/public/` ist der Ressourcen root
+- `/src/Service/` enthält die Logik für Apps und Images (`AppService`, `ImageService`); Controller und MCP-Werkzeuge rufen nur diese auf
+- `/src/Mcp/` ist der MCP-Server unter `/mcp` (Paket `mcp/sdk`, vor 1.0 – nur dort benutzen), ohne Sitzungen
 - `/src/Http/Application.php` erzeugt die Slim-App mit Middleware, Fehlerbehandlung und allen Routen; `/public/index.php` startet sie nur
 - Nicht abgefangene Fehler: 404/405 mit ihrem Status, sonst 500 mit allgemeiner Meldung – Details nur im Log, in der Antwort nur mit `HAOS_DEBUG=1`
 - `/docs/` enthält weiterführende Dokumentation
