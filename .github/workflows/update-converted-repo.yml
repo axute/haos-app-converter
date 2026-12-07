@@ -53,7 +53,7 @@ jobs:
           docker buildx imagetools inspect "$IMAGE:$VERSION" > /dev/null
 
       - name: Checkout hassio-addons-converted
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: axute/hassio-addons-converted
           token: ${{ secrets.CONVERTED_REPO_TOKEN }}
