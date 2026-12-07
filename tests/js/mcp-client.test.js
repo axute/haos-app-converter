@@ -25,7 +25,9 @@ before(async () => {
     if (hasPhp) server = await startPhpServer(Number(process.env.MCP_TEST_PORT ?? 8766));
 });
 
-after(() => server?.stop());
+after(async () => {
+    await server?.stop();
+});
 
 test('a real MCP client connects and lists the tools', { skip }, async () => {
     const client = await connect();

@@ -49,7 +49,8 @@ export async function startPhpServer(port) {
     const url = `http://127.0.0.1:${port}`;
     for (let i = 0; i < 100; i++) {
         try {
-            await fetch(url + '/');
+            // Antwort auslesen, sonst bleibt die Verbindung offen und stört nach stop()
+            await (await fetch(url + '/', { headers: { Connection: 'close' } })).arrayBuffer();
             break;
         } catch {
             await new Promise((done) => setTimeout(done, 100));
@@ -58,8 +59,10 @@ export async function startPhpServer(port) {
     return {
         url,
         dataDir,
-        stop() {
+        async stop() {
+            const exited = new Promise((done) => server.once('exit', done));
             server.kill();
+            await exited;
             rmSync(dataDir, { recursive: true, force: true });
         },
     };
