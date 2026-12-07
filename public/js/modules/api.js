@@ -1,3 +1,4 @@
+import { escapeHtml } from './ui.js';
 export async function updateAppMetadata(slug, payload) {
     try {
         const res = await fetch(`${basePath}/apps/${slug}/metadata`, {
@@ -67,7 +68,7 @@ export async function fetchImageTags(detectPM) {
     } catch (e) {
         console.error('Error fetching tags', e);
         datalist.innerHTML = '';
-        if (window.haAlert) window.haAlert('Failed to fetch tags for image: ' + image, 'Error');
+        if (window.haAlert) window.haAlert('Failed to fetch tags for image: ' + escapeHtml(image), 'Error');
     } finally {
         btn.disabled = false;
         loader.style.display = 'none';

@@ -1,5 +1,5 @@
 // noinspection ES6UnusedImports
-import { haAlert, haConfirm, resetAccordion } from './ui.js';
+import { escapeHtml, haAlert, haConfirm, resetAccordion } from './ui.js';
 // noinspection ES6UnusedImports
 import { updateAppMetadata, fetchBashioVersions, fetchImageEnvVars, fetchImagePorts } from './api.js';
 
@@ -430,19 +430,31 @@ export async function editApp(slug, easyMDE, startupScriptEditor, toggleEditable
     window.scrollTo(0, 0);
 }
 
+/** Option in einer Auswahl wählen, wenn es sie gibt – sonst bleibt die Vorauswahl */
+function selectIfPresent(select, value) {
+    if ([...select.options].some(option => option.value === value)) {
+        select.value = value;
+    }
+}
+
+// Die Zeilen sind festes HTML; Werte kommen nur über .value hinein – sie stammen aus gespeicherten oder importierten
+// Apps und dürfen nie als HTML gelesen werden.
 export function addEnvVar(key = '', value = '', editable = false) {
     const container = document.getElementById('envVarsContainer');
     const div = document.createElement('div');
     div.className = 'input-group mb-2 env-var-row';
     div.innerHTML = `
-        <input type="text" class="form-control env-key" placeholder="Key" value="${key}" list="envVarKeys">
-        <input type="text" class="form-control env-value" placeholder="Value" value="${value}">
+        <input type="text" class="form-control env-key" placeholder="Key" list="envVarKeys">
+        <input type="text" class="form-control env-value" placeholder="Value">
         <div class="input-group-text">
-            <input class="form-check-input mt-0 env-editable" type="checkbox" ${editable ? 'checked' : ''} title="Editable in HA GUI (needs Quirks Mode)">
+            <input class="form-check-input mt-0 env-editable" type="checkbox" title="Editable in HA GUI (needs Quirks Mode)">
         </div>
         <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); if(window.checkEnvWarnings) window.checkEnvWarnings();">×</button>
     `;
+    div.querySelector('.env-key').value = key;
+    div.querySelector('.env-value').value = value;
     const cb = div.querySelector('.env-editable');
+    cb.checked = !!editable;
     cb.addEventListener('change', () => { if(window.checkEnvWarnings) window.checkEnvWarnings(); });
     container.appendChild(div);
     if(window.checkEnvWarnings) window.checkEnvWarnings();
@@ -453,16 +465,20 @@ export function addPortMapping(containerPort = '', hostPort = '', protocol = 'tc
     const div = document.createElement('div');
     div.className = 'input-group mb-2 port-mapping-row';
     div.innerHTML = `
-        <input type="number" class="form-control port-container" placeholder="Port" value="${containerPort}" style="max-width: 140px;" list="exposedPorts">
+        <input type="number" class="form-control port-container" placeholder="Port" style="max-width: 140px;" list="exposedPorts">
         <select class="form-select port-protocol" style="max-width: 90px;">
-            <option value="tcp" ${protocol === 'tcp' ? 'selected' : ''}>TCP</option>
-            <option value="udp" ${protocol === 'udp' ? 'selected' : ''}>UDP</option>
+            <option value="tcp">TCP</option>
+            <option value="udp">UDP</option>
         </select>
         <span class="input-group-text">→</span>
-        <input type="number" class="form-control port-host" placeholder="Host Port" value="${hostPort}" style="max-width: 140px;">
-        <input type="text" class="form-control port-description" placeholder="Description (optional)" value="${description}">
+        <input type="number" class="form-control port-host" placeholder="Host Port" style="max-width: 140px;">
+        <input type="text" class="form-control port-description" placeholder="Description (optional)">
         <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove()">×</button>
     `;
+    div.querySelector('.port-container').value = containerPort;
+    selectIfPresent(div.querySelector('.port-protocol'), protocol);
+    div.querySelector('.port-host').value = hostPort;
+    div.querySelector('.port-description').value = description;
     
     // Auto-update protocol based on datalist selection if possible
     const portInput = div.querySelector('.port-container');
@@ -491,26 +507,29 @@ export function addMapMapping(folder = 'data', mode = 'rw', path = '') {
     div.className = 'input-group mb-2 map-row';
     div.innerHTML = `
         <select class="form-select map-folder" style="max-width: 120px;">
-            <option value="addon_config" ${folder === 'addon_config' ? 'selected' : ''}>addon_config</option>
-            <option value="app_config" ${folder === 'app_config' ? 'selected' : ''}>app_config</option>
-            <option value="addons" ${folder === 'addons' ? 'selected' : ''}>addons</option>
-            <option value="local_apps" ${folder === 'local_apps' ? 'selected' : ''}>local_apps</option>
-            <option value="all_addon_configs" ${folder === 'all_addon_configs' ? 'selected' : ''}>all_addon_configs</option>
-            <option value="all_app_configs" ${folder === 'all_app_configs' ? 'selected' : ''}>all_app_configs</option>
-            <option value="data" ${folder === 'data' ? 'selected' : ''}>data</option>
-            <option value="backup" ${folder === 'backup' ? 'selected' : ''}>backup</option>
-            <option value="homeassistant_config" ${folder === 'homeassistant_config' ? 'selected' : ''}>homeassistant_config</option>
-            <option value="media" ${folder === 'media' ? 'selected' : ''}>media</option>
-            <option value="ssl" ${folder === 'ssl' ? 'selected' : ''}>ssl</option>
-            <option value="share" ${folder === 'share' ? 'selected' : ''}>share</option>
+            <option value="addon_config">addon_config</option>
+            <option value="app_config">app_config</option>
+            <option value="addons">addons</option>
+            <option value="local_apps">local_apps</option>
+            <option value="all_addon_configs">all_addon_configs</option>
+            <option value="all_app_configs">all_app_configs</option>
+            <option value="data">data</option>
+            <option value="backup">backup</option>
+            <option value="homeassistant_config">homeassistant_config</option>
+            <option value="media">media</option>
+            <option value="ssl">ssl</option>
+            <option value="share">share</option>
         </select>
         <select class="form-select map-mode" style="max-width: 80px;">
-            <option value="rw" ${mode === 'rw' ? 'selected' : ''}>RW</option>
-            <option value="ro" ${mode === 'ro' ? 'selected' : ''}>RO</option>
+            <option value="rw">RW</option>
+            <option value="ro">RO</option>
         </select>
-        <input type="text" class="form-control map-path" placeholder="Path (optional, e.g. /data)" value="${path}">
+        <input type="text" class="form-control map-path" placeholder="Path (optional, e.g. /data)">
         <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove()">×</button>
     `;
+    selectIfPresent(div.querySelector('.map-folder'), folder);
+    selectIfPresent(div.querySelector('.map-mode'), mode);
+    div.querySelector('.map-path').value = path;
     container.appendChild(div);
 }
 
@@ -663,7 +682,7 @@ export async function handleConverterSubmit(easyMDE, startupScriptEditor) {
         const resultMessage = document.getElementById('resultMessage');
         if (resultMessage) resultMessage.innerText = 'App has been created/updated successfully.';
         const resultDetails = document.getElementById('resultDetails');
-        if (resultDetails) resultDetails.innerHTML = `<p class="mb-0"><strong>Path:</strong> <code id="resultPath">${result.path}</code></p>`;
+        if (resultDetails) resultDetails.innerHTML = `<p class="mb-0"><strong>Path:</strong> <code id="resultPath">${escapeHtml(result.path)}</code></p>`;
         if (resultDiv) resultDiv.style.display = 'block';
         if (document.getElementById('converterForm')) document.getElementById('converterForm').style.display = 'none';
         if (document.getElementById('appSelection')) document.getElementById('appSelection').style.display = 'none';
@@ -676,7 +695,7 @@ export async function handleConverterSubmit(easyMDE, startupScriptEditor) {
             if (document.getElementById('appSelection')) document.getElementById('appSelection').style.display = 'block';
         }, 3000);
     } else {
-        haAlert('Error: ' + result.message, 'Error');
+        haAlert('Error: ' + escapeHtml(result.message), 'Error');
     }
 }
 

@@ -1,10 +1,8 @@
 // Apps aus einem GitHub-Repo importieren: Vorschau laden, Apps wählen, importieren.
 // Namen und Beschreibungen kommen aus einem fremden Repo – nur als Text einsetzen, nie als HTML.
-import { haAlert, haConfirm } from './ui.js';
+import { escapeHtml, haAlert, haConfirm } from './ui.js';
 
 let previewUrl = '';
-
-const escapeHtml = (text) => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
 
 function setBusy(busy) {
     document.getElementById('importProgress')?.classList.toggle('d-none', !busy);

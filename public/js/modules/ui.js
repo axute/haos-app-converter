@@ -1,3 +1,6 @@
+/** Text für innerHTML entschärfen – Meldungen und Daten vom Server oder aus importierten Apps nie roh einsetzen */
+export const escapeHtml = (text) => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
+
 export function haConfirm(message, onConfirm, title = 'Confirm', confirmText = 'OK', confirmClass = 'btn-ha-primary') {
     const modalEl = document.getElementById('haConfirmModal');
     if (!modalEl) return;
