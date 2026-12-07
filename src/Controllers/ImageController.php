@@ -28,15 +28,18 @@ class ImageController extends ControllerAbstract
 
     /**
      * Reihenfolge für die Tag-Auswahl: latest, dann Versionen (neueste zuerst, "1.2.3" vor "1.2.3-alpine"),
-     * dann benannte Tags wie main oder edge alphabetisch, zuletzt Signatur-/Hash-Tags (sha256-…).
+     * dann Datums-Snapshots wie "20261128" (neueste zuerst – sonst stünden sie als riesige Versionsnummer
+     * vor "3.24", obwohl sie z. B. bei alpine nur Stände von edge sind), dann benannte Tags wie main oder edge
+     * alphabetisch, zuletzt Signatur-/Hash-Tags (sha256-…).
      */
     public static function sortTags(array $tags): array
     {
         $group = static fn(string $tag): int => match (true) {
             $tag === 'latest'                => 0,
+            self::isDateTag($tag)            => 2,
             self::tagVersion($tag) !== null  => 1,
-            str_starts_with($tag, 'sha256-') => 3,
-            default                          => 2,
+            str_starts_with($tag, 'sha256-') => 4,
+            default                          => 3,
         };
         usort($tags, static function (string $a, string $b) use ($group): int {
             $order = $group($a) <=> $group($b);
@@ -49,9 +52,25 @@ class ImageController extends ControllerAbstract
                     return $order;
                 }
             }
+            if ($group($a) === 2) {
+                // Gleich lange Ziffernfolgen: der Textvergleich ist der Datumsvergleich
+                $order = strcmp($b, $a);
+                if ($order !== 0) {
+                    return $order;
+                }
+            }
             return strcasecmp($a, $b);
         });
         return array_values($tags);
+    }
+
+    /**
+     * Datum als Tag: YYYYMMDD am Anfang, ohne Punkte ("20261128", "20261128-amd64").
+     * Kalenderversionen mit Punkt wie "2024.10" sind Versionen.
+     */
+    private static function isDateTag(string $tag): bool
+    {
+        return preg_match('/^(19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?![\d.])/', $tag) === 1;
     }
 
     /**

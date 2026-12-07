@@ -41,4 +41,19 @@ class ImageTagSortTest extends TestCase
             ])
         );
     }
+
+    public function testDateTagsComeAfterVersions(): void
+    {
+        // So bei alpine: Datums-Tags sind Stände von edge, keine Versionen über 3.24 (Kalenderversionen mit Punkt bleiben Versionen)
+        $this->assertSame(
+            ['latest', '2024.10', '3.24', '3.23.4', '20261128', '20261015', '20250101-amd64', 'edge'],
+            ImageController::sortTags(['20261015', '3.23.4', 'edge', '20261128', 'latest', '20250101-amd64', '3.24', '2024.10'])
+        );
+    }
+
+    public function testNumbersThatAreNoDateStayVersions(): void
+    {
+        // Monat 13 und mehr als acht Ziffern sind kein Datum
+        $this->assertSame(['latest', '202613010', '20261301', '10', '1.0'], ImageController::sortTags(['1.0', '20261301', 'latest', '10', '202613010']));
+    }
 }
