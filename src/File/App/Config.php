@@ -208,16 +208,20 @@ abstract class Config extends FileAbstract
                 panelAdmin: $webform->panel_admin ?? true,
             );
             unset($this->webui);
-        } else if ($webform->webui_port) {
-            $this->generateWebui(
-                port: $webform->webui_port,
-                path: $webform->webui_path ?? Defaults::WEBUI_PATH,
-                protocol: $webform->webui_scheme ?? Defaults::WEBUI_PROTOCOL,
-            );
-            $this->removeIngress();
-        } else if (is_string($webform->webui) && $webform->webui !== '') {
-            $this->webui = $webform->webui;
-            $this->removeIngress();
+        } else {
+            // Schalter aus (oder Web-UI statt Ingress): Ingress entfernen – sonst bliebe es aus der alten config.yaml
+            if ($webform->ingress === false || $webform->webui_port || (is_string($webform->webui) && $webform->webui !== '')) {
+                $this->removeIngress();
+            }
+            if ($webform->webui_port) {
+                $this->generateWebui(
+                    port: $webform->webui_port,
+                    path: $webform->webui_path ?? Defaults::WEBUI_PATH,
+                    protocol: $webform->webui_scheme ?? Defaults::WEBUI_PROTOCOL,
+                );
+            } else if (is_string($webform->webui) && $webform->webui !== '') {
+                $this->webui = $webform->webui;
+            }
         }
         $allow_user_env = $webform->allow_user_env ?? false;
         if ($webform->env_vars || $allow_user_env) {

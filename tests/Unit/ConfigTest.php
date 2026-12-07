@@ -189,4 +189,22 @@ class ConfigTest extends AppTestCase
         $config->setVersionFromTag('v2.3.4');
         $this->assertSame('2.3.4', $config->version);
     }
+
+    /**
+     * Ingress-Schalter im Formular aus, ohne Web-UI: Ingress muss aus der config.yaml verschwinden
+     */
+    public function testIngressSwitchedOffWithoutWebui(): void
+    {
+        $app = self::createApp('config_ingress_off');
+        $base = ['name' => 'Ingress', 'image' => 'example/webapp', 'image_tag' => '1.2.3'];
+        $app->update($base + ['ingress' => true, 'ingress_port' => 8080])->save();
+        $this->assertTrue($app->config->ingress);
+
+        $app->update($base + ['ingress' => false])->save();
+
+        $config = \Symfony\Component\Yaml\Yaml::parseFile($app->getAppDir() . '/config.yaml');
+        foreach (['ingress', 'ingress_port', 'ingress_entry', 'panel_title', 'panel_icon'] as $key) {
+            $this->assertArrayNotHasKey($key, $config);
+        }
+    }
 }
