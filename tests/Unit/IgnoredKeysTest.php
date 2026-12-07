@@ -31,4 +31,29 @@ class IgnoredKeysTest extends AppTestCase
 
         $this->assertArrayNotHasKey('advanced', Yaml::parseFile($app->getAppDir() . '/config.yaml'));
     }
+
+    /**
+     * Ältere Converter-Versionen schrieben das Formularfeld env_vars mit in die config.yaml (so noch in
+     * haos_app_converter von axute/hassio-addons-converted). Die Werte stehen in environment und options.
+     */
+    public function testEnvVarsFromOlderVersionsAreDroppedWhenSaving(): void
+    {
+        $app = self::createApp('ignored_env_vars', ['config.yaml' => <<<YAML
+            name: Env Vars
+            arch: [amd64]
+            env_vars:
+              - key: CONVERTER_DATA_DIR
+                value: /addons
+                editable: false
+            environment:
+              CONVERTER_DATA_DIR: /addons
+            YAML]);
+
+        $app->save();
+
+        $config = Yaml::parseFile($app->getAppDir() . '/config.yaml');
+        $this->assertArrayNotHasKey('env_vars', $config);
+        $this->assertSame(['CONVERTER_DATA_DIR' => '/addons'], $config['environment']);
+        $this->assertSame([['key' => 'CONVERTER_DATA_DIR', 'value' => '/addons', 'editable' => false]], $app->getData()['env_vars'], 'the form still gets them');
+    }
 }

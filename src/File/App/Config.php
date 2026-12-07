@@ -362,7 +362,7 @@ abstract class Config extends FileAbstract
         if (empty($this->hassio_role) || $this->hassio_role === Defaults::HASSIO_ROLE || $this->hassio_api !== true) {
             unset($this->hassio_role);
         }
-        foreach (Defaults::IGNORED_KEYS as $key) {
+        foreach ([...Defaults::IGNORED_KEYS, ...Defaults::CONVERTER_ONLY_KEYS] as $key) {
             unset($this->{$key});
         }
         // apparmor: true ist der Standard von Home Assistant und wird weggelassen. false muss stehen bleiben,

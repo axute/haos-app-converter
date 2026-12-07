@@ -80,6 +80,11 @@ class ConfigYaml
     public const array IGNORED_KEYS = [
         'advanced',
     ];
+    // Formularfelder, die ältere Converter-Versionen mit in die config.yaml geschrieben haben – kein Key von
+    // Home Assistant; die Werte stehen in environment bzw. options. Beim Speichern weglassen.
+    public const array CONVERTER_ONLY_KEYS = [
+        'env_vars',
+    ];
     // https://contributors.home-assistant.io/apps/reference/security-rating/
     public const int SECURITY_RATING_BASE = 5;
     public const int SECURITY_RATING_MIN = 1;

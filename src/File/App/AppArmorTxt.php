@@ -55,10 +55,25 @@ class AppArmorTxt extends FileAbstract
         }
     }
 
+    /**
+     * Nur mit eigenem Profil (apparmor: <name>) gibt es eine apparmor.txt. Liegt die Datei im App-Ordner, lädt der
+     * Supervisor sie als Profil der App – ohne eigenes Profil soll das Standardprofil von Home Assistant gelten.
+     * Eine übrig gebliebene Datei wird deshalb entfernt.
+     */
     public function saveFileContent(): static
     {
-        $this->getArchive()->saveFile($this->getFilename(), (string)$this);
+        if ($this->hasCustomProfile()) {
+            $this->getArchive()->saveFile($this->getFilename(), (string)$this);
+        } else {
+            $this->clearFile();
+        }
         return $this;
+    }
+
+    public function hasCustomProfile(): bool
+    {
+        $apparmor = $this->getArchive()->config->apparmor;
+        return is_string($apparmor) && $apparmor !== '';
     }
 
     public function __toString(): string
@@ -155,13 +170,7 @@ class AppArmorTxt extends FileAbstract
 
     public function updateFromWebui(Webform $webform): static
     {
-        // Wenn apparmor in der config ein String ist (Profilname), dann speichern wir die Datei
-        if (is_string($this->getArchive()->config->apparmor)) {
-             $this->saveFileContent();
-        } else {
-            $this->clearFile();
-        }
-        return $this;
+        return $this->saveFileContent();
     }
 
     public function jsonSerialize(): array

@@ -117,7 +117,7 @@ How the converter handles mappings:
 - **Legacy `config`:** the old type `config` mounts the Home Assistant configuration at `/config`. The converter shows and saves it as `homeassistant_config` with `path: /config`, so the mount point does not change.
 - **Short form:** entries like `share:rw` or `ssl` (read-only) are understood and saved in the full form.
 - **Validation:** `path: /` and the same path used twice are rejected with a message; Home Assistant would skip the app.
-- **AppArmor:** a custom profile (`apparmor: <name>`) grants access to the mount points above (read-only `r`, read-write `rwk`).
+- **AppArmor:** a custom profile (`apparmor: <name>`) grants access to the mount points above (read-only `r`, read-write `rwk`). Only then the converter writes an `apparmor.txt`; without a custom profile it removes a leftover one, because the Supervisor loads that file as the app's profile.
 
 ## Security rating
 
