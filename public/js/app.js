@@ -17,7 +17,8 @@ import {
     addPortMapping,
     addMapMapping,
     setIconBase64,
-    syncHassioRole
+    syncHassioRole,
+    syncMcp
 } from './modules/form.js';
 
 // Global variables (shared with modules via imports/exports where possible)
@@ -409,6 +410,12 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         apparmorCustom.addEventListener('change', toggle);
         toggle();
+    }
+
+    const mcpEnabled = document.getElementById('mcp_enabled');
+    if (mcpEnabled) {
+        mcpEnabled.addEventListener('change', syncMcp);
+        syncMcp();
     }
 
     const settingsForm = document.getElementById('settingsForm');

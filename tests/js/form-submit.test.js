@@ -54,6 +54,7 @@ before(async () => {
         requested.push(url);
         const answers = {
             '/apps/dockhand': dockhand,
+            '/apps/with_mcp': { ...dockhand, mcp: { enabled: true, port: 5678, path: '/mcp-server/http', token_var: 'MCP_TOKEN' } },
             '/bashio-versions': ['0.17.5', '0.16.3'],
             '/image/example/debian-based/pm/v1.0.17': { pm: 'apt' },
         };
@@ -135,4 +136,40 @@ test('another image gets its package manager detected and sent', async (t) => {
     const payload = await submit();
 
     assert.equal(payload.detected_pm, 'apt', 'the old "apk" of fnsys/dockhand must not be kept');
+});
+
+test('the MCP switch sends port, path and token variable', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    form.startNew(easyMDE, startupScriptEditor);
+    assert.equal(field('mcp_enabled').checked, false);
+    assert.equal(field('mcp_container').style.display, 'none', 'fields hidden while the switch is off');
+    field('name').value = 'MCP App';
+    field('image').value = 'example/webapp';
+    field('mcp_enabled').checked = true;
+    form.syncMcp();
+    field('mcp_port').value = '5678';
+    field('mcp_path').value = '/mcp-server/http';
+    field('mcp_token_var').value = 'MCP_TOKEN';
+
+    const payload = await submit();
+
+    assert.equal(field('mcp_container').style.display, '');
+    assert.deepEqual(
+        { enabled: payload.mcp_enabled, port: payload.mcp_port, path: payload.mcp_path, token: payload.mcp_token_var },
+        { enabled: true, port: 5678, path: '/mcp-server/http', token: 'MCP_TOKEN' },
+    );
+    assert.equal('discovery' in payload, false, 'discovery is no longer a plain switch');
+});
+
+test('editing an app shows its MCP settings', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    await form.editApp('with_mcp', easyMDE, startupScriptEditor);
+
+    assert.equal(field('mcp_enabled').checked, true);
+    assert.equal(field('mcp_port').value, '5678');
+    assert.equal(field('mcp_path').value, '/mcp-server/http');
+    assert.equal(field('mcp_token_var').value, 'MCP_TOKEN');
+
+    await form.editApp('dockhand', easyMDE, startupScriptEditor);
+    assert.equal(field('mcp_enabled').checked, false, 'an app without MCP resets the switch');
 });

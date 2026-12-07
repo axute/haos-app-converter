@@ -8,7 +8,7 @@ export const featureFlags = [
     'hassio_api', 'homeassistant_api', 'docker_api', 'full_access',
     'audio', 'video', 'gpio', 'usb', 'uart', 'udev',
     'devicetree', 'kernel_modules', 'stdin', 'legacy', 'auth_api',
-    'realtime', 'journald', 'apparmor', 'discovery'
+    'realtime', 'journald', 'apparmor'
 ];
 
 // hassio_role wirkt nur mit hassio_api – ohne ist die Auswahl gesperrt (und wird nicht gespeichert)
@@ -20,6 +20,23 @@ export function syncHassioRole() {
 
 let originalVersion = '1.0.0';
 let iconBase64 = '';
+
+// MCP-Server der App: Felder nur bei eingeschaltetem Schalter zeigen
+export function syncMcp() {
+    const enabled = document.getElementById('mcp_enabled');
+    const container = document.getElementById('mcp_container');
+    if (enabled && container) container.style.display = enabled.checked ? '' : 'none';
+}
+
+function setMcp(mcp = {}) {
+    const enabled = document.getElementById('mcp_enabled');
+    if (!enabled) return;
+    enabled.checked = !!mcp.enabled;
+    document.getElementById('mcp_port').value = mcp.port ?? '';
+    document.getElementById('mcp_path').value = mcp.path ?? '';
+    document.getElementById('mcp_token_var').value = mcp.token_var ?? '';
+    syncMcp();
+}
 
 export function setIconBase64(val) { iconBase64 = val; }
 export function getIconBase64() { return iconBase64; }
@@ -110,6 +127,8 @@ export function startNew(easyMDE, startupScriptEditor, toggleEditableCheckboxes)
     const hassioRoleReset = document.getElementById('hassio_role');
     if (hassioRoleReset) hassioRoleReset.value = 'default';
     syncHassioRole();
+
+    setMcp();
 
     iconBase64 = '';
 
@@ -385,6 +404,8 @@ export async function editApp(slug, easyMDE, startupScriptEditor, toggleEditable
     // Ohne apparmor-Key ist AppArmor an; aus nur bei apparmor: false (ein Profilname zählt als an)
     const apparmorToggle = document.getElementById('apparmor');
     if (apparmorToggle) apparmorToggle.checked = app.apparmor !== false;
+
+    setMcp(app.mcp);
 
     // Ohne hassio_role-Key nimmt Home Assistant "default"
     const hassioRoleSelect = document.getElementById('hassio_role');
@@ -664,7 +685,10 @@ export async function handleConverterSubmit(easyMDE, startupScriptEditor) {
         apparmor: document.getElementById('apparmor').checked,
         apparmor_custom: document.getElementById('apparmor_custom') ? document.getElementById('apparmor_custom').checked : false,
         apparmor_name: document.getElementById('apparmor_name') ? document.getElementById('apparmor_name').value : null,
-        discovery: document.getElementById('discovery').checked
+        mcp_enabled: document.getElementById('mcp_enabled') ? document.getElementById('mcp_enabled').checked : false,
+        mcp_port: document.getElementById('mcp_port') && document.getElementById('mcp_port').value !== '' ? parseInt(document.getElementById('mcp_port').value) : null,
+        mcp_path: document.getElementById('mcp_path') ? document.getElementById('mcp_path').value : '',
+        mcp_token_var: document.getElementById('mcp_token_var') ? document.getElementById('mcp_token_var').value : ''
     };
 
     const response = await fetch(`${basePath}/apps/generate`, {

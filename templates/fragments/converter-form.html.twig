@@ -551,10 +551,27 @@
                                     <label class="form-check-label" for="apparmor"><strong>apparmor</strong></label>
                                     <div class="form-text">Enable AppArmor protection.</div>
                                 </div>
-                                <div class="form-check form-switch mb-3">
-                                    <input class="form-check-input" type="checkbox" id="discovery">
-                                    <label class="form-check-label" for="discovery"><strong>discovery</strong></label>
-                                    <div class="form-text">Allow the app to use the discovery service.</div>
+                                <div class="mb-3 border rounded p-3 bg-light">
+                                    <div class="form-check form-switch mb-2">
+                                        <input class="form-check-input" type="checkbox" id="mcp_enabled">
+                                        <label class="form-check-label" for="mcp_enabled"><strong>MCP server</strong> <span class="badge bg-secondary">quirks</span></label>
+                                        <div class="form-text">The image runs an MCP server: announce it to Home Assistant at startup (discovery <code>mcp</code>). Home Assistant asks once to add it.</div>
+                                    </div>
+                                    <div id="mcp_container" class="row g-2" style="display: none;">
+                                        <div class="col-12 col-md-3">
+                                            <label for="mcp_port" class="form-label">Port</label>
+                                            <input type="number" class="form-control" id="mcp_port" min="1" max="65535" placeholder="e.g. 8080">
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label for="mcp_path" class="form-label">Path</label>
+                                            <input type="text" class="form-control" id="mcp_path" placeholder="/mcp">
+                                        </div>
+                                        <div class="col-12 col-md-5">
+                                            <label for="mcp_token_var" class="form-label">Token variable (optional)</label>
+                                            <input type="text" class="form-control" id="mcp_token_var" placeholder="e.g. MCP_TOKEN">
+                                            <div class="form-text">Environment variable or option that holds the bearer token.</div>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="mb-3 border rounded p-3 bg-light">
                                     <div class="form-check form-switch mb-2">

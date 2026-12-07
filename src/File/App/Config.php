@@ -18,6 +18,7 @@ use RuntimeException;
  * @property ?string $backup
  * @property string $boot
  * @property ?array $environment
+ * @property array|bool|null $discovery Liste von Diensten; true schrieben frühere Converter-Versionen
  * @property string $description
  * @property ?bool $ingress
  * @property ?string $ingress_entry
@@ -178,6 +179,15 @@ abstract class Config extends FileAbstract
         if (!in_array($detectedPm ?? '', Webform::PM_PLACEHOLDERS, true)) {
             $this->addEnvironment('HAOS_CONVERTER_PM', $detectedPm);
         }
+        $mcp = $webform->mcpSettings();
+        if ($mcp !== null) {
+            $this->addEnvironment(Defaults::ENV_MCP_PORT, (string)$mcp['port']);
+            $this->addEnvironment(Defaults::ENV_MCP_PATH, $mcp['path']);
+            if ($mcp['token_var'] !== null) {
+                $this->addEnvironment(Defaults::ENV_MCP_TOKEN_VAR, $mcp['token_var']);
+            }
+        }
+        $this->setDiscoveryService(Defaults::DISCOVERY_MCP, $mcp !== null);
         $webform->setIfNotEmpty($this, 'backup', null, null, $this->setBackup(...));
         $webform->setIfNotEmpty($this, 'hassio_role', null, null, $this->setHassioRole(...));
         $webform->setIfNotEmpty($this, 'map', [], null, $this->setMapEntries(...));
@@ -212,7 +222,8 @@ abstract class Config extends FileAbstract
         $allow_user_env = $webform->allow_user_env ?? false;
         if ($webform->env_vars || $allow_user_env) {
             foreach ($webform->env_vars ?? [] as $envVar) {
-                if (!empty($envVar['key'])) {
+                // HAOS_CONVERTER_* setzt der Converter selbst (Paketmanager, bashio, MCP) – nicht über die Liste
+                if (!empty($envVar['key']) && !str_starts_with($envVar['key'], Defaults::CONVERTER_ENV_PREFIX)) {
                     $editable = $envVar['editable'] ?? false;
                     if ($allow_user_env && $editable) {
                         $this->addOption(
@@ -248,6 +259,39 @@ abstract class Config extends FileAbstract
             $webform->setIfDefined($this, $featureFlag);
         }
         return $this->saveFileContent();
+    }
+
+    /**
+     * discovery ist in Home Assistant eine Liste von Diensten. Andere Dienste einer App bleiben stehen; ein altes
+     * "discovery: true" früherer Converter-Versionen ist ungültig und fällt weg.
+     */
+    public function setDiscoveryService(string $service, bool $enabled): static
+    {
+        $services = is_array($this->discovery) ? array_values(array_filter($this->discovery, 'is_string')) : [];
+        $services = array_values(array_diff($services, [$service]));
+        if ($enabled) {
+            $services[] = $service;
+        }
+        sort($services);
+        $this->discovery = $services === [] ? null : $services;
+        return $this;
+    }
+
+    /**
+     * MCP-Einstellungen aus den Umgebungsvariablen, so wie das Formular sie braucht
+     *
+     * @return array{enabled: bool, port: ?int, path: ?string, token_var: ?string}
+     */
+    public function getMcpSettings(): array
+    {
+        $environment = $this->environment ?? [];
+        $port = $environment[Defaults::ENV_MCP_PORT] ?? null;
+        return [
+            'enabled'   => $port !== null && in_array(Defaults::DISCOVERY_MCP, (array)($this->discovery ?? []), true),
+            'port'      => $port !== null ? (int)$port : null,
+            'path'      => $environment[Defaults::ENV_MCP_PATH] ?? null,
+            'token_var' => $environment[Defaults::ENV_MCP_TOKEN_VAR] ?? null,
+        ];
     }
 
     public function addMap(string $type, bool $readOnly, ?string $path = null): static
@@ -365,6 +409,10 @@ abstract class Config extends FileAbstract
         foreach ([...Defaults::IGNORED_KEYS, ...Defaults::CONVERTER_ONLY_KEYS] as $key) {
             unset($this->{$key});
         }
+        // Auch ohne Formular (z. B. beim Neuspeichern): nur eine Liste ist gültig
+        if (isset($this->discovery) && !is_array($this->discovery)) {
+            unset($this->discovery);
+        }
         // apparmor: true ist der Standard von Home Assistant und wird weggelassen. false muss stehen bleiben,
         // sonst wäre AppArmor trotz ausgeschaltetem Schalter an
         if ($this->apparmor === true || $this->apparmor === null || $this->apparmor === '') {
@@ -392,6 +440,10 @@ abstract class Config extends FileAbstract
         }
         $envVars = [];
         foreach ($this->environment ?? [] as $key => $value) {
+            // Setzt der Converter selbst (eigene Felder im Formular)
+            if (str_starts_with((string)$key, Defaults::CONVERTER_ENV_PREFIX)) {
+                continue;
+            }
             $envVars[] = [
                 'key'      => $key,
                 'value'    => $value,
@@ -407,6 +459,7 @@ abstract class Config extends FileAbstract
             ];
         }
         $data['env_vars'] = $envVars;
+        $data['mcp'] = $this->getMcpSettings();
         return $data;
     }
 

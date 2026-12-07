@@ -72,7 +72,7 @@ Reference: [Home Assistant app configuration](https://contributors.home-assistan
 | `codenotary` | string | | Deprecated in the Supervisor. Was used for Codenotary CAS image verification. | ❌ No |
 | `timeout` | integer | 10 | Default 10 (seconds). The timeout to wait until the Docker daemon is done or will be killed. | ✅ UI + Generator |
 | `tmpfs` | bool | `false` | If this is set to `true`, the containers `/tmp` uses tmpfs, a memory file system. | ✅ UI + Generator |
-| `discovery` | list | | A list of services that this app provides for Home Assistant. | ✅ UI + Generator (Feature Flag) |
+| `discovery` | list | | A list of services that this app provides for Home Assistant. | ✅ Generator: `mcp` via the switch *MCP server* (see below); other services of an existing app are kept. Older versions wrote `discovery: true`, which is invalid and removed when saving |
 | `services` | list | | A list of services that will be provided or consumed with this app. Format is `service`:`function` and functions are: `provide` (this app can provide this service), `want` (this app can use this service) or `need` (this app needs this service to work correctly). | ❌ No |
 | `auth_api` | bool | `false` | Allow access to Home Assistant user backend. | ✅ UI + Generator (Feature Flag) |
 | `ingress` | bool | `false` | Enable the ingress feature for the app. | ✅ UI + Generator |
@@ -118,6 +118,12 @@ How the converter handles mappings:
 - **Short form:** entries like `share:rw` or `ssl` (read-only) are understood and saved in the full form.
 - **Validation:** `path: /` and the same path used twice are rejected with a message; Home Assistant would skip the app.
 - **AppArmor:** a custom profile (`apparmor: <name>`) grants access to the mount points above (read-only `r`, read-write `rwk`). Only then the converter writes an `apparmor.txt`; without a custom profile it removes a leftover one, because the Supervisor loads that file as the app's profile.
+
+## MCP server of an app
+
+Some images run an MCP server (Model Context Protocol), for example n8n. With the switch *MCP server* (port, path, optional token variable) the converter writes `discovery: [mcp]` and the variables `HAOS_CONVERTER_MCP_PORT`, `HAOS_CONVERTER_MCP_PATH` and `HAOS_CONVERTER_MCP_TOKEN_VAR`, and switches on quirks mode.
+
+At startup `run.sh` waits until the port answers and then sends the Supervisor discovery `mcp` with `{"url": "http://<app hostname>:<port><path>"}`, plus `"token"` from the named environment variable or option. Home Assistant's *Model Context Protocol Client* integration shows the app as discovered; after confirming, its tools appear as an own set under Settings → System → AI (like the ESPHome Device Builder, which uses the same discovery). This mechanism comes from the Home Assistant source and is not documented for app developers yet.
 
 ## Security rating
 

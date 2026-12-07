@@ -62,8 +62,14 @@ class ConfigYaml
         'realtime',
         'journald',
         'apparmor',
-        'discovery'
     ];
+    // Umgebungsvariablen, die der Converter selbst setzt (run.sh liest sie) – nicht über die Liste im Formular
+    public const string CONVERTER_ENV_PREFIX = 'HAOS_CONVERTER_';
+    public const string ENV_MCP_PORT = 'HAOS_CONVERTER_MCP_PORT';
+    public const string ENV_MCP_PATH = 'HAOS_CONVERTER_MCP_PATH';
+    public const string ENV_MCP_TOKEN_VAR = 'HAOS_CONVERTER_MCP_TOKEN_VAR';
+    // Dienst für die Supervisor-Discovery, über den Home Assistant einen MCP-Server einer App einbindet
+    public const string DISCOVERY_MCP = 'mcp';
     // Rollen im Supervisor-API (Supervisor ROLE_ALL), siehe
     // https://contributors.home-assistant.io/apps/guides/security/ (Abschnitt "API roles").
     // Wirken nur mit hassio_api: true; manager/admin senken das Rating trotzdem immer

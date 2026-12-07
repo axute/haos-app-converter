@@ -129,4 +129,79 @@ class RunShTest extends TestCase
 
         $this->assertSame('|7', self::lastLines($output)[1]);
     }
+
+    /**
+     * PATH mit einem curl-Stub: protokolliert jeden Aufruf (ein Argument pro Zeile) und antwortet sofort,
+     * als liefe der MCP-Server schon und nähme der Supervisor die Discovery an.
+     */
+    private function pathWithCurlStub(): string
+    {
+        $bin = $this->path(true);
+        $stub = $bin . '/curl';
+        file_put_contents($stub, "#!/bin/sh\n{ for arg in \"\$@\"; do printf '%s\\n' \"\$arg\"; done; echo ---; } >> " . escapeshellarg($this->root . '/curl.log') . "\nexit 0\n");
+        chmod($stub, 0755);
+        return $bin;
+    }
+
+    /** Die Discovery-Anfrage aus dem curl-Protokoll (wartet kurz, sie läuft im Hintergrund) */
+    private function discoveryRequest(): array
+    {
+        $log = $this->root . '/curl.log';
+        for ($i = 0; $i < 50 && (!is_file($log) || !str_contains(file_get_contents($log), '/discovery')); $i++) {
+            usleep(100_000);
+        }
+        $this->assertFileExists($log, 'curl was called');
+        foreach (explode("---\n", file_get_contents($log)) as $call) {
+            $args = explode("\n", rtrim($call, "\n"));
+            if (end($args) === 'http://supervisor/discovery') {
+                return $args;
+            }
+        }
+        $this->fail('no discovery request: ' . file_get_contents($log));
+    }
+
+    private function runWithMcp(array $env): string
+    {
+        file_put_contents($this->root . '/run/original_entrypoint', '');
+        file_put_contents($this->root . '/run/original_cmd', Scripts::shellQuote(['/bin/sh', '-c', 'echo app-started']));
+        file_put_contents($this->root . '/data/options.json', json_encode(['MY_TOKEN' => 'secret "with" quotes']));
+        $vars = ['HAOS_CONVERTER_ROOT' => $this->root, 'PATH' => $this->pathWithCurlStub(), 'HOSTNAME' => 'local-my-app', 'SUPERVISOR_TOKEN' => 'supervisor-token'] + $env;
+        $command = 'env -i ' . implode(' ', array_map(fn($k, $v) => $k . '=' . escapeshellarg($v), array_keys($vars), $vars))
+            . ' /bin/sh ' . escapeshellarg(self::RUN_SH) . ' 2>&1';
+        exec($command, $lines, $exitCode);
+        $this->assertSame(0, $exitCode, implode("\n", $lines));
+        return implode("\n", $lines);
+    }
+
+    public function testMcpServerIsAnnouncedToTheSupervisor(): void
+    {
+        $output = $this->runWithMcp(['HAOS_CONVERTER_MCP_PORT' => '5678', 'HAOS_CONVERTER_MCP_PATH' => '/mcp-server/http', 'HAOS_CONVERTER_MCP_TOKEN_VAR' => 'MY_TOKEN']);
+
+        $this->assertStringContainsString('app-started', $output, 'the app starts without waiting for the announcement');
+        $args = $this->discoveryRequest();
+        $this->assertContains('Authorization: Bearer supervisor-token', $args);
+        $body = json_decode($args[array_search('-d', $args, true) + 1], true);
+        $this->assertSame([
+            'service' => 'mcp',
+            'config'  => ['url' => 'http://local-my-app:5678/mcp-server/http', 'token' => 'secret "with" quotes'],
+        ], $body);
+    }
+
+    public function testMcpPathDefaultsAndNoTokenWithoutVariable(): void
+    {
+        $this->runWithMcp(['HAOS_CONVERTER_MCP_PORT' => '8080']);
+
+        $args = $this->discoveryRequest();
+        $body = json_decode($args[array_search('-d', $args, true) + 1], true);
+        $this->assertSame(['service' => 'mcp', 'config' => ['url' => 'http://local-my-app:8080/mcp']], $body);
+    }
+
+    public function testNoAnnouncementWithoutMcp(): void
+    {
+        $this->runWithMcp([]);
+        usleep(300_000);
+
+        $log = $this->root . '/curl.log';
+        $this->assertFalse(is_file($log) && str_contains(file_get_contents($log), '/discovery'));
+    }
 }

@@ -3,6 +3,7 @@
 namespace App\Tools;
 
 use App\File\Traits\DataTrait;
+use InvalidArgumentException;
 
 /**
  * @property string $image
@@ -37,6 +38,10 @@ use App\File\Traits\DataTrait;
  * @property ?bool $version_fixation
  * @property ?bool $auto_update
  * @property ?array $ports_data
+ * @property ?bool $mcp_enabled
+ * @property int|string|null $mcp_port
+ * @property ?string $mcp_path
+ * @property ?string $mcp_token_var
  */
 class Webform
 {
@@ -44,6 +49,8 @@ class Webform
 
     /** Werte, die das Formular im Feld detected_pm zeigt, solange kein Paketmanager bekannt ist */
     public const array PM_PLACEHOLDERS = ['', 'unknown', 'error', 'detecting...'];
+
+    public const string MCP_DEFAULT_PATH = '/mcp';
 
     private bool $pmResolved = false;
 
@@ -135,8 +142,42 @@ class Webform
         return $this->detected_pm;
     }
 
+    /**
+     * MCP-Server der App, den run.sh beim Start per Supervisor-Discovery bei Home Assistant anmeldet.
+     *
+     * @return array{port: int, path: string, token_var: ?string}|null null, wenn der Schalter aus ist
+     * @throws InvalidArgumentException bei ungültigem Port, Pfad oder Variablennamen
+     */
+    public function mcpSettings(): ?array
+    {
+        if ($this->mcp_enabled !== true) {
+            return null;
+        }
+        $port = filter_var($this->mcp_port, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]);
+        if ($port === false) {
+            throw new InvalidArgumentException('MCP server: the port must be a number from 1 to 65535');
+        }
+        $path = trim((string)$this->mcp_path);
+        if ($path === '') {
+            $path = self::MCP_DEFAULT_PATH;
+        }
+        // Landet in der URL, die run.sh an den Supervisor schickt – nur Zeichen, die dort nichts kaputt machen
+        if (preg_match('#^/[A-Za-z0-9._~/-]*$#', $path) !== 1) {
+            throw new InvalidArgumentException('MCP server: the path must start with / and may only contain letters, digits and . _ ~ / -');
+        }
+        $tokenVar = trim((string)$this->mcp_token_var);
+        if ($tokenVar !== '' && preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $tokenVar) !== 1) {
+            throw new InvalidArgumentException('MCP server: the token variable must be a variable name like MCP_TOKEN');
+        }
+        return ['port' => $port, 'path' => $path, 'token_var' => $tokenVar === '' ? null : $tokenVar];
+    }
+
     public function isQuirks(): bool
     {
+        // run.sh meldet den MCP-Server an – das geht nur im Quirks-Modus
+        if ($this->mcp_enabled === true) {
+            return true;
+        }
         if (is_string($this->startup_script) && $this->startup_script !== '') {
             return true;
         }

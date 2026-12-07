@@ -42,16 +42,6 @@
     "webui": "http://[HOST]:[PORT:3000]/",
     "env_vars": [
         {
-            "key": "HAOS_CONVERTER_BASHIO_VERSION",
-            "value": "0.17.5",
-            "editable": false
-        },
-        {
-            "key": "HAOS_CONVERTER_PM",
-            "value": "apk",
-            "editable": false
-        },
-        {
             "key": "DATA_DIR",
             "value": "/data",
             "editable": false
@@ -62,6 +52,12 @@
             "editable": true
         }
     ],
+    "mcp": {
+        "enabled": false,
+        "port": null,
+        "path": null,
+        "token_var": null
+    },
     "filename": "apparmor.txt",
     "image": "fnsys/dockhand",
     "image_tag": "v1.0.17",

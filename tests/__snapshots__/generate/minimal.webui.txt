@@ -12,13 +12,13 @@
     "slug": "minimal_app",
     "startup": "application",
     "version": "1.0.0",
-    "env_vars": [
-        {
-            "key": "HAOS_CONVERTER_BASHIO_VERSION",
-            "value": "0.17.5",
-            "editable": false
-        }
-    ],
+    "env_vars": [],
+    "mcp": {
+        "enabled": false,
+        "port": null,
+        "path": null,
+        "token_var": null
+    },
     "filename": "apparmor.txt",
     "image": "example/webapp",
     "image_tag": "1.2.3",

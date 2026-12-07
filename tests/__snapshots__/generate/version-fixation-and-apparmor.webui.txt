@@ -15,13 +15,13 @@
     "slug": "fixed_version",
     "startup": "application",
     "version": "1.0.17",
-    "env_vars": [
-        {
-            "key": "HAOS_CONVERTER_BASHIO_VERSION",
-            "value": "0.17.5",
-            "editable": false
-        }
-    ],
+    "env_vars": [],
+    "mcp": {
+        "enabled": false,
+        "port": null,
+        "path": null,
+        "token_var": null
+    },
     "filename": "apparmor.txt",
     "image": "fnsys/dockhand",
     "image_tag": "v1.0.17",
