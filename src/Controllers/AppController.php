@@ -4,45 +4,32 @@ namespace App\Controllers;
 
 use App\App;
 use App\Repository;
+use App\Service\ActionNotAllowedException;
+use App\Service\AppService;
 use App\Tools\Archive\GithubRepository;
-use App\File\App\Defaults\Dockerfile;
 use App\File\Repository\RepositoryYaml;
-use App\Tools\{Archiver, Bashio, Converter, Crane, Logger, Remover};
+use App\Tools\{Archiver, Bashio, Crane, Logger};
 use Exception;
 use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as Request};
 use RuntimeException;
 
 class AppController extends ControllerAbstract
 {
-    /** Metadaten, die POST /apps/{slug}/metadata ändern darf (Schalter in der App-Liste und im Formular) */
-    private const array EDITABLE_METADATA = ['version_fixation', 'auto_update'];
-
     public static function list(Request $request, Response $response): Response
     {
         return self::success($response, [
-            'apps'       => App::list(),
+            'apps'       => AppService::list(),
             'repository' => RepositoryYaml::instance()->getData()
         ]);
     }
 
     public static function convert(Request $request, Response $response, string $slug, string $tag): Response
     {
-        if (empty($slug)) {
-            return self::errorMessage($response, new RuntimeException('Slug should not be empty'));
-        }
         try {
-            if ($slug === Converter::SLUG) {
-                // haos-app-converter exists
-                $app = App::get($slug)->update(Converter::selfConvert($tag));
-            } else {
-                // any other existing app
-                $app = App::get($slug);
-            }
-            $app->dockerfile->image_tag = $tag;
-            $app->increaseVersion();
+            $app = AppService::setImageTag($slug, $tag);
             return self::success($response, [
                 'status' => 'success',
-                'path'   => realpath($app->getAppDir())
+                'path'   => AppService::path($app)
             ]);
         } catch (Exception $e) {
             return self::errorMessage($response, $e);
@@ -52,7 +39,7 @@ class AppController extends ControllerAbstract
     public static function get(Request $request, Response $response, string $slug): Response
     {
         try {
-            return self::success($response, App::get($slug)->getData());
+            return self::success($response, AppService::get($slug));
         } catch (Exception $e) {
             return self::errorMessage($response, $e);
         }
@@ -66,31 +53,14 @@ class AppController extends ControllerAbstract
     public static function updateMetadata(Request $request, Response $response, string $slug): Response
     {
         try {
-            $body = (string)$request->getBody();
-            $data = json_decode($body, true) ?? [];
+            $data = json_decode((string)$request->getBody(), true) ?? [];
             if (!is_array($data)) {
                 return self::errorMessage($response, 'Invalid metadata');
             }
-            // Nur die Schalter der Oberfläche; alles andere (z. B. original_cmd) entsteht beim Generieren
-            foreach ($data as $key => $value) {
-                if (!in_array($key, self::EDITABLE_METADATA, true)) {
-                    return self::errorMessage($response, "Metadata '$key' cannot be changed here");
-                }
-                if (!is_bool($value)) {
-                    return self::errorMessage($response, "Metadata '$key' must be true or false");
-                }
-            }
-            $metadataJson = App::get($slug)->metadataJson;
-            foreach ($data as $key => $value) {
-                $metadataJson->{$key} = $value;
-            }
-            $metadataJson->saveFileContent();
-
-            App::get($slug)->mergeVersion();
             return self::success($response, [
                 'status' => 'success',
                 'slug'   => $slug,
-                'saved'  => $data
+                'saved'  => AppService::updateMetadata($slug, $data)
             ]);
         } catch (Exception $e) {
             return self::errorMessage($response, $e);
@@ -99,13 +69,11 @@ class AppController extends ControllerAbstract
 
     public static function delete(Request $request, Response $response, string $slug): Response
     {
-        // System app cannot be deleted
-        if ($slug === Converter::SLUG) {
-            return self::errorMessage($response, 'System app cannot be deleted', 403);
-        }
         try {
-            Remover::removeApp($slug);
+            AppService::delete($slug);
             return self::success($response, ['status' => 'success']);
+        } catch (ActionNotAllowedException $e) {
+            return self::errorMessage($response, $e, 403);
         } catch (Exception $e) {
             return self::errorMessage($response, $e);
         }
@@ -115,16 +83,11 @@ class AppController extends ControllerAbstract
     {
         try {
             $data = json_decode((string)$request->getBody(), true);
-            $app = is_array($data) ? App::detectOrCreate($data) : null;
-            if ($app === null) {
-                return self::errorMessage($response, 'Either slug or name is required');
-            }
-            $app->update($data)->save();
-            RepositoryYaml::instance()->ensureExists();
+            $app = AppService::save(is_array($data) ? $data : []);
             return self::success($response, [
                 'status' => 'success',
                 'slug'   => $app->slug,
-                'path'   => realpath($app->getAppDir())
+                'path'   => AppService::path($app)
             ]);
         } catch (Exception $e) {
             return self::errorMessage($response, $e);
@@ -288,51 +251,14 @@ class AppController extends ControllerAbstract
 
     public static function checkImageUpdate(Request $request, Response $response, string $slug): Response
     {
-        $dataDir = App::getDataDir();
         try {
-            $image = App::get($slug)->dockerfile->image;
-            $tag = App::get($slug)->dockerfile->image_tag;
+            $result = AppService::checkUpdate($slug, !empty($request->getQueryParams()['force']));
         } catch (Exception $e) {
             return self::errorMessage($response, $e);
         }
-
-        if (empty($image)) {
-            return self::errorMessage($response, 'Could not detect image in Dockerfile', 200);
-        }
-
-        $fullImage = $image . ':' . $tag;
-        $cacheFile = $dataDir . '/.cache/update_check_' . md5($fullImage) . '.json';
-        $force = $request->getQueryParams()['force'] ?? false;
-
-        // Cache für 6 Stunden (außer force=1)
-        if (!$force && file_exists($cacheFile) && (time() - filemtime($cacheFile) < 21600)) {
-            return self::success($response, json_decode(file_get_contents($cacheFile), true));
-        }
-
-        $result = [
-            'status'      => 'success',
-            'slug'        => $slug,
-            'image'       => $fullImage,
-            'current_tag' => $tag
-        ];
-        $crane = new Crane($fullImage);
-        // Eigener Cache abgelaufen (oder force): Tags neu holen – der crane-Tag-Cache selbst läuft nie ab
-        $updates = $crane->getPossibleUpdates(true);
-        $result = array_merge($result, $updates);
-
-        $architectures = $crane->getArchitectures();
-        $result['architectures'] = [];
-        foreach ($architectures as $arch) {
-            $result['architectures'][] = [
-                'name' => $arch,
-                'lts'  => in_array($arch, Dockerfile::ARCHITECTURES_SUPPORTED_LONGTERM)
-            ];
-        }
-
-        if (!is_dir(dirname($cacheFile))) {
-            mkdir(dirname($cacheFile), 0777, true);
-        }
-        file_put_contents($cacheFile, json_encode($result));
-        return self::success($response, $result);
+        // Ohne Image im Dockerfile: Fehlermeldung mit 200, die Liste zeigt sie im Badge
+        return $result['status'] === 'error'
+            ? self::errorMessage($response, $result['message'], 200)
+            : self::success($response, $result);
     }
 }
