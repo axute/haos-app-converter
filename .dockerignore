@@ -12,6 +12,9 @@ docs
 package.json
 package-lock.json
 phpunit.xml
+playwright.config.js
+playwright-report
+test-results
 cliff.toml
 docker-compose.yaml
 Dockerfile
