@@ -20,7 +20,8 @@ class McpEndpointTest extends TestCase
     {
         $request = (new ServerRequestFactory())->createServerRequest('POST', "http://$host/mcp")
             ->withHeader('Content-Type', 'application/json')
-            ->withHeader('Accept', 'application/json, text/event-stream');
+            ->withHeader('Accept', 'application/json, text/event-stream')
+            ->withHeader('Authorization', 'Bearer ' . TEST_MCP_TOKEN);
         foreach ($headers as $name => $value) {
             $request = $request->withHeader($name, $value);
         }

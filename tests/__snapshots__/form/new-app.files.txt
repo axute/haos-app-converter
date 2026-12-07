@@ -189,8 +189,18 @@ if [ -f "$ROOT/start.sh" ]; then
     . "$ROOT/start.sh"
 fi
 
-# MCP-Server der App bei Home Assistant anmelden (Supervisor-Discovery "mcp"). Läuft im Hintergrund weiter,
-# während unten der eigentliche Befehl der App startet: erst warten, bis der Port antwortet, dann einmal senden.
+# MCP-Server des Images bei Home Assistant anmelden (Schalter "MCP server"); der Token kommt aus der genannten
+# Variable oder Option
+# Im Repo liegt announce_mcp.sh daneben; in erzeugten Apps setzt RunSh ihren Inhalt an Stelle dieser Zeile ein
+# shellcheck source-path=SCRIPTDIR source=announce_mcp.sh
+# MCP-Server bei Home Assistant anmelden (Supervisor-Discovery "mcp"). Gemeinsam für konvertierte Apps (run.sh, der
+# Converter setzt diese Datei beim Erzeugen dort ein) und den Converter selbst (entrypoint.sh).
+#
+#   announce_mcp <port> <pfad> [token]
+#
+# Wartet, bis der Port antwortet, und schickt dann einmal {"url": "http://<hostname>:<port><pfad>", "token": …}
+# an den Supervisor. Im Hintergrund aufrufen (announce_mcp … &), damit die App nicht wartet.
+
 json_string() {
     # Text als JSON-String: \ und " maskieren
     printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"
@@ -208,31 +218,22 @@ mcp_port_open() {
 }
 
 announce_mcp() {
+    mcp_port="$1"
     # Docker setzt HOSTNAME im Container: der Hostname der App, unter dem Home Assistant sie erreicht
     # shellcheck disable=SC3028
     mcp_host="${HOSTNAME:-$(cat /etc/hostname 2>/dev/null)}"
-    mcp_url="http://${mcp_host}:${HAOS_CONVERTER_MCP_PORT}${HAOS_CONVERTER_MCP_PATH:-/mcp}"
+    mcp_url="http://${mcp_host}:${mcp_port}${2:-/mcp}"
     mcp_config="{\"url\":$(json_string "$mcp_url")"
-    if [ -n "${HAOS_CONVERTER_MCP_TOKEN_VAR:-}" ]; then
-        case "$HAOS_CONVERTER_MCP_TOKEN_VAR" in
-            *[!A-Za-z0-9_]*|[0-9]*) echo "MCP: invalid token variable name, sending no token" ;;
-            *)
-                eval "mcp_token=\${$HAOS_CONVERTER_MCP_TOKEN_VAR:-}"
-                if [ -n "$mcp_token" ]; then
-                    mcp_config="$mcp_config,\"token\":$(json_string "$mcp_token")"
-                else
-                    echo "MCP: $HAOS_CONVERTER_MCP_TOKEN_VAR is empty, sending no token"
-                fi
-                ;;
-        esac
+    if [ -n "${3:-}" ]; then
+        mcp_config="$mcp_config,\"token\":$(json_string "$3")"
     fi
     mcp_body="{\"service\":\"mcp\",\"config\":$mcp_config}}"
 
     tries=0
-    until mcp_port_open "$HAOS_CONVERTER_MCP_PORT"; do
+    until mcp_port_open "$mcp_port"; do
         tries=$((tries + 1))
         if [ "$tries" -ge "${HAOS_CONVERTER_MCP_WAIT:-300}" ]; then
-            echo "MCP: port $HAOS_CONVERTER_MCP_PORT did not answer, server not announced"
+            echo "MCP: port $mcp_port did not answer, server not announced"
             return 1
         fi
         sleep 1
@@ -251,7 +252,16 @@ announce_mcp() {
 }
 
 if [ -n "${HAOS_CONVERTER_MCP_PORT:-}" ]; then
-    announce_mcp &
+    mcp_token=""
+    case "${HAOS_CONVERTER_MCP_TOKEN_VAR:-}" in
+        "") ;;
+        *[!A-Za-z0-9_]*|[0-9]*) echo "MCP: invalid token variable name, sending no token" ;;
+        *)
+            eval "mcp_token=\${$HAOS_CONVERTER_MCP_TOKEN_VAR:-}"
+            [ -n "$mcp_token" ] || echo "MCP: $HAOS_CONVERTER_MCP_TOKEN_VAR is empty, sending no token"
+            ;;
+    esac
+    announce_mcp "$HAOS_CONVERTER_MCP_PORT" "${HAOS_CONVERTER_MCP_PATH:-/mcp}" "$mcp_token" &
 fi
 
 # Originalwerte laden: der Converter schreibt jedes Argument in einfachen Anführungszeichen ('sh' '-c' 'a && b').

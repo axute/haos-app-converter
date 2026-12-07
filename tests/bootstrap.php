@@ -27,6 +27,11 @@ foreach (glob(TEST_FIXTURES_DIR . '/crane/*.json') as $cacheFile) {
 }
 define('TEST_DATA_DIR', $dataDir);
 
+// Token für /mcp (sonst antwortet der MCP-Server mit 503); Tests schicken TEST_MCP_TOKEN als Bearer
+const TEST_MCP_TOKEN = 'test-mcp-token';
+file_put_contents($dataDir . '/.cache/mcp_token', TEST_MCP_TOKEN);
+putenv('CONVERTER_MCP_TOKEN_FILE=' . $dataDir . '/.cache/mcp_token');
+
 $stubDir = str_replace('\\', '/', __DIR__ . '/stubs');
 putenv('CONVERTER_DATA_DIR=' . $dataDir);
 putenv('CRANE=' . $stubDir . '/crane');

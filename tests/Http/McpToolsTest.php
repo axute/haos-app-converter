@@ -23,6 +23,7 @@ class McpToolsTest extends AppTestCase
         $request = (new ServerRequestFactory())->createServerRequest('POST', 'http://localhost/mcp')
             ->withHeader('Content-Type', 'application/json')
             ->withHeader('Accept', 'application/json, text/event-stream')
+            ->withHeader('Authorization', 'Bearer ' . TEST_MCP_TOKEN)
             ->withHeader('MCP-Protocol-Version', '2025-06-18');
         $request->getBody()->write(json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method] + ($params === [] ? [] : ['params' => $params])));
         $request->getBody()->rewind();

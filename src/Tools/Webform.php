@@ -42,6 +42,7 @@ use InvalidArgumentException;
  * @property int|string|null $mcp_port
  * @property ?string $mcp_path
  * @property ?string $mcp_token_var
+ * @property ?array $discovery Dienste für die Supervisor-Discovery ohne eigenen Schalter (z. B. "Export Converter")
  */
 class Webform
 {

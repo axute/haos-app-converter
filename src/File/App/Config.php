@@ -187,7 +187,9 @@ abstract class Config extends FileAbstract
                 $this->addEnvironment(Defaults::ENV_MCP_TOKEN_VAR, $mcp['token_var']);
             }
         }
-        $this->setDiscoveryService(Defaults::DISCOVERY_MCP, $mcp !== null);
+        // Schalter "MCP server", oder der Dienst kommt direkt mit (z. B. "Export Converter": der Converter meldet
+        // seinen MCP-Server selbst in entrypoint.sh an, ohne run.sh und Quirks-Modus)
+        $this->setDiscoveryService(Defaults::DISCOVERY_MCP, $mcp !== null || in_array(Defaults::DISCOVERY_MCP, (array)($webform->discovery ?? []), true));
         $webform->setIfNotEmpty($this, 'backup', null, null, $this->setBackup(...));
         $webform->setIfNotEmpty($this, 'hassio_role', null, null, $this->setHassioRole(...));
         $webform->setIfNotEmpty($this, 'map', [], null, $this->setMapEntries(...));

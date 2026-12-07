@@ -34,7 +34,7 @@ class RunShTest extends TestCase
         $bin = $this->root . '/bin-' . ($withJq ? 'jq' : 'nojq');
         if (!is_dir($bin)) {
             mkdir($bin);
-            foreach (array_merge(['cat', 'grep', 'sed', 'mktemp', 'rm'], $withJq ? ['jq'] : []) as $tool) {
+            foreach (array_merge(['cat', 'dirname', 'grep', 'sed', 'mktemp', 'rm'], $withJq ? ['jq'] : []) as $tool) {
                 $path = trim((string)shell_exec('command -v ' . $tool));
                 $this->assertNotSame('', $path, "$tool is needed for this test");
                 symlink($path, "$bin/$tool");
@@ -160,17 +160,34 @@ class RunShTest extends TestCase
         $this->fail('no discovery request: ' . file_get_contents($log));
     }
 
-    private function runWithMcp(array $env): string
+    private function runWithMcp(array $env, string $script = self::RUN_SH): string
     {
         file_put_contents($this->root . '/run/original_entrypoint', '');
         file_put_contents($this->root . '/run/original_cmd', Scripts::shellQuote(['/bin/sh', '-c', 'echo app-started']));
         file_put_contents($this->root . '/data/options.json', json_encode(['MY_TOKEN' => 'secret "with" quotes']));
         $vars = ['HAOS_CONVERTER_ROOT' => $this->root, 'PATH' => $this->pathWithCurlStub(), 'HOSTNAME' => 'local-my-app', 'SUPERVISOR_TOKEN' => 'supervisor-token'] + $env;
         $command = 'env -i ' . implode(' ', array_map(fn($k, $v) => $k . '=' . escapeshellarg($v), array_keys($vars), $vars))
-            . ' /bin/sh ' . escapeshellarg(self::RUN_SH) . ' 2>&1';
+            . ' /bin/sh ' . escapeshellarg($script) . ' 2>&1';
         exec($command, $lines, $exitCode);
         $this->assertSame(0, $exitCode, implode("\n", $lines));
         return implode("\n", $lines);
+    }
+
+    /**
+     * In erzeugten Apps liegt announce_mcp.sh nicht daneben: RunSh setzt ihren Inhalt in run.sh ein
+     */
+    public function testGeneratedRunShHasTheAnnouncementInside(): void
+    {
+        $generated = (string)new \App\File\App\RunSh(\App\App::get('runsh_generated'));
+        $this->assertStringNotContainsString(\App\File\App\RunSh::INCLUDE_ANNOUNCE_MCP, $generated);
+        $script = $this->root . '/run.sh';
+        file_put_contents($script, $generated);
+
+        $this->runWithMcp(['HAOS_CONVERTER_MCP_PORT' => '8080'], $script);
+
+        $args = $this->discoveryRequest();
+        $body = json_decode($args[array_search('-d', $args, true) + 1], true);
+        $this->assertSame('http://local-my-app:8080/mcp', $body['config']['url']);
     }
 
     public function testMcpServerIsAnnouncedToTheSupervisor(): void

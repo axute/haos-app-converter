@@ -17,6 +17,7 @@ This tool is a web-based converter that transforms any Docker image into a Home 
 
 Detailed information about all supported Home Assistant configuration options and features can be found in our **[Supported Features Documentation](docs/SupportedFeatures.md)**.
 Detailed overview of the **[Frontend Features](docs/frontend-features.md)**.
+The converter is also an **[MCP server](docs/McpServer.md)** that Home Assistant includes, so assistants can list, create and change apps.
 
 ## Prerequisites
 

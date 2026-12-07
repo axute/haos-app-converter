@@ -28,6 +28,20 @@ final class McpServer
     {
         $responses = new ResponseFactory();
         $streams = new StreamFactory();
+
+        // Nur mit dem Token, das der Converter bei Home Assistant angemeldet hat. Ohne Token-Datei bleibt /mcp zu.
+        // OPTIONS (CORS-Vorabfrage) trägt nie einen Token und darf durch
+        if ($request->getMethod() !== 'OPTIONS') {
+            $token = McpToken::read();
+            if ($token === null) {
+                return self::plainError($responses, 503, 'The MCP server has no token yet; restart the converter app');
+            }
+            if (!McpToken::matches($request, $token)) {
+                return self::plainError($responses, 401, 'Missing or wrong bearer token')
+                    ->withHeader('WWW-Authenticate', 'Bearer realm="haos-app-converter"');
+            }
+        }
+
         $transport = new StreamableHttpTransport(
             $request,
             $responses,
@@ -39,6 +53,13 @@ final class McpServer
             ],
         );
         return self::builder()->build()->run($transport);
+    }
+
+    private static function plainError(ResponseFactory $responses, int $status, string $message): ResponseInterface
+    {
+        $response = $responses->createResponse($status)->withHeader('Content-Type', 'application/json');
+        $response->getBody()->write(json_encode(['error' => $message]));
+        return $response;
     }
 
     public static function builder(): Builder

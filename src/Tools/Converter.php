@@ -54,6 +54,8 @@ class Converter
             'backup'           => 'hot',
             'self_convert'     => true,
             'version_fixation' => true,
+            // MCP-Server des Converters: entrypoint.sh meldet /mcp mit Token beim Supervisor an
+            'discovery'        => ['mcp'],
             'map'              => [
                 [
                     'folder' => 'addons',

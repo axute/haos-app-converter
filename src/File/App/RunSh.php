@@ -9,9 +9,14 @@ class RunSh extends FileAbstract
 {
     protected bool $active = false;
 
+    /** Zeile in helper/run.sh, an deren Stelle die erzeugte App den Inhalt von helper/announce_mcp.sh bekommt */
+    public const string INCLUDE_ANNOUNCE_MCP = '. "$(dirname "$0")/announce_mcp.sh"';
+
     public function __toString(): string
     {
-        return file_get_contents(__DIR__ . '/../../../helper/run.sh');
+        $helper = __DIR__ . '/../../../helper/';
+        $announce = preg_replace('/^#!.*\n/', '', file_get_contents($helper . 'announce_mcp.sh'));
+        return str_replace(self::INCLUDE_ANNOUNCE_MCP, rtrim($announce, "\n"), file_get_contents($helper . 'run.sh'));
     }
 
     public function getFilename(): string

@@ -55,6 +55,9 @@ class ConverterSelfTest extends AppTestCase
         $this->assertStringStartsWith('FROM ' . Converter::PUBLIC_IMAGE_NAME . ":1.10.0\n", file_get_contents(self::appFile('Dockerfile')));
         $this->assertFileEquals(__DIR__ . '/../../icon.png', self::appFile('icon.png'));
         $this->assertTrue(json_decode(file_get_contents(self::appFile('metadata.json')), true)['version_fixation']);
+        $this->assertSame(['mcp'], $config['discovery'], 'entrypoint.sh announces the MCP server');
+        $this->assertFileDoesNotExist(self::appFile('run.sh'), 'no quirks mode: the image starts as it is');
+        $this->assertArrayNotHasKey('HAOS_CONVERTER_MCP_PORT', $config['environment']);
     }
 
     public function testExportingAnotherTagUpdatesTheVersion(): void
