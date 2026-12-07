@@ -32,6 +32,8 @@ class Application
         $app = AppFactory::create();
 
         $app->addRoutingMiddleware();
+        // Zuletzt hinzugefügt = läuft zuerst: gesperrte Anfragen erreichen keine Route
+        $app->add(new IngressOnlyMiddleware());
         $app->getRouteCollector()->setDefaultInvocationStrategy(new RequestResponseArgs());
         self::addErrorHandling($app);
         self::addRoutes($app);
