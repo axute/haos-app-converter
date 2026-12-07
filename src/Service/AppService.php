@@ -32,6 +32,14 @@ final class AppService
     }
 
     /**
+     * Gibt es die App (Ordner mit config.yaml)?
+     */
+    public static function exists(string $slug): bool
+    {
+        return App::isValidSlug($slug) && App::get($slug)->config->isFile();
+    }
+
+    /**
      * @return array<string, mixed> Die App, wie das Formular sie bekommt
      */
     public static function get(string $slug): array

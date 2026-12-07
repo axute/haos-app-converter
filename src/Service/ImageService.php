@@ -38,6 +38,22 @@ final class ImageService
     }
 
     /**
+     * @return string[] Architekturen des Images, die Home Assistant unterstützt (aarch64, amd64)
+     */
+    public static function architectures(string $image, string $tag = ''): array
+    {
+        return Crane::i(self::reference($image, $tag))->getArchitectures();
+    }
+
+    /**
+     * Paketmanager aus dem Cache des Erkennen-Knopfs, ohne die Registry zu fragen; null, wenn unbekannt
+     */
+    public static function cachedPackageManager(string $image, string $tag = ''): ?string
+    {
+        return Scripts::getDetectPMCache()[self::reference($image, $tag)] ?? null;
+    }
+
+    /**
      * Paketmanager des Images; "unknown", wenn es nicht lesbar war (dann nicht im Cache)
      *
      * @return array{pm: string, cached?: true}
