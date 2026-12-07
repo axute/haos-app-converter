@@ -21,7 +21,9 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libzip-dev \
     && docker-php-ext-install zip \
     && rm -rf /var/lib/apt/lists/* \
-    && a2enmod rewrite
+    && a2enmod rewrite \
+    # Produktions-Einstellungen: Fehler ins Log, nie in die Antwort (sonst stünden dort Meldungen mit Serverpfaden)
+    && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
 COPY --from=crane /ko-app/crane /usr/local/bin/crane
 COPY --from=jq /jq /usr/local/bin/jq

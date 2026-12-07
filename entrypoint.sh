@@ -4,8 +4,8 @@ set -e
 # Pfad aus Umgebungsvariable oder Standardpfad
 DATA_DIR="${CONVERTER_DATA_DIR:-/var/www/html/data}"
 
-# Sicherstellen, dass das data-Verzeichnis existiert
-mkdir -p "$DATA_DIR"
+# Sicherstellen, dass das data-Verzeichnis existiert – .cache gleich mit, damit es unten www-data gehört
+mkdir -p "$DATA_DIR/.cache"
 
 # Berechtigungen für das data-Verzeichnis setzen, damit der Webserver (www-data) schreiben kann
 chown -R www-data:www-data "$DATA_DIR"
@@ -16,7 +16,6 @@ chmod -R 775 "$DATA_DIR"
 if [ -d /data ]; then
     MCP_TOKEN_FILE="/data/mcp_token"
 else
-    mkdir -p "$DATA_DIR/.cache"
     MCP_TOKEN_FILE="$DATA_DIR/.cache/mcp_token"
 fi
 if [ ! -s "$MCP_TOKEN_FILE" ]; then
