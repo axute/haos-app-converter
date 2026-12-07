@@ -1,0 +1,83 @@
+name: Update converter app in hassio-addons-converted
+
+# Setzt nach einem Release die Version der Converter-App im App-Repository
+# axute/hassio-addons-converted: version in config.yaml und den Image-Tag im Dockerfile.
+# Der Push dort löst dessen Workflows aus (ZIP-Pakete, Changelog) – deshalb ein eigener Token
+# statt GITHUB_TOKEN: fine-grained, nur für dieses Repo, Contents read/write.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Release-Tag, z. B. v2.2.0'
+        required: true
+        type: string
+    secrets:
+      CONVERTED_REPO_TOKEN:
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release-Tag, z. B. v2.2.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/axute/haos-app-converter
+  APP_DIR: haos_app_converter
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Version from tag
+        id: version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          VERSION="${TAG#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a release tag like v2.2.0"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Image exists
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # Home Assistant soll kein Update anbieten, dessen Image es noch nicht gibt
+          docker buildx imagetools inspect "$IMAGE:$VERSION" > /dev/null
+
+      - name: Checkout hassio-addons-converted
+        uses: actions/checkout@v4
+        with:
+          repository: axute/hassio-addons-converted
+          token: ${{ secrets.CONVERTED_REPO_TOKEN }}
+
+      - name: Set version and image tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # Genau eine Zeile je Datei, sonst lieber abbrechen als falsch ändern
+          [ "$(grep -c '^version:' "$APP_DIR/config.yaml")" = 1 ]
+          [ "$(grep -c "^FROM $IMAGE:" "$APP_DIR/Dockerfile")" = 1 ]
+          sed -i "s|^version:.*|version: $VERSION|" "$APP_DIR/config.yaml"
+          sed -i "s|^FROM $IMAGE:.*|FROM $IMAGE:$VERSION|" "$APP_DIR/Dockerfile"
+          git diff
+
+      - name: Commit and push
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if git diff --quiet; then
+            echo "Already at $VERSION"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore($APP_DIR): update to $VERSION"
+          git push

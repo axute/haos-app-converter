@@ -4,7 +4,13 @@ on:
   workflow_dispatch:
 
 jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+    permissions:
+      contents: read
+
   release:
+    needs: tests
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -74,3 +80,12 @@ jobs:
     permissions:
       contents: read
       packages: write
+
+  # Version der Converter-App in axute/hassio-addons-converted nachziehen, sobald das Image da ist
+  update-converted-repo:
+    needs: [release, docker-publish]
+    uses: ./.github/workflows/update-converted-repo.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}
+    secrets:
+      CONVERTED_REPO_TOKEN: ${{ secrets.CONVERTED_REPO_TOKEN }}
