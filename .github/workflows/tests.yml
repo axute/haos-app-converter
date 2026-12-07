@@ -35,15 +35,25 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Für den MCP-Client-Test (tests/js/mcp-client.test.js): php -S mit der App
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: zip
+          coverage: none
+          tools: composer
+
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: |
+          composer install --no-interaction --no-progress --no-dev
+          npm ci
 
-      - name: Frontend tests (jsdom)
+      - name: Frontend tests (jsdom) and MCP client test
         run: npm test
 
   e2e:
