@@ -2,15 +2,11 @@
 
 namespace App\File\App;
 
-use App\File\App\Defaults\ConfigYaml as Defaults;
 use App\File\FileAbstract;
-use App\Tools\Crane;
 use App\Tools\Webform;
 
 class AppArmorTxt extends FileAbstract
 {
-    private array $detectedRules = [];
-
     public function getFilename(): string
     {
         return 'apparmor.txt';
@@ -18,41 +14,8 @@ class AppArmorTxt extends FileAbstract
 
     public function loadFileContent(): static
     {
-        // Dynamisch generiert, aber wir können beim Laden bereits die Erkennung starten
-        $this->detectRequirements();
+        // Wird beim Speichern aus der Konfiguration erzeugt
         return $this;
-    }
-
-    private function detectRequirements(): void
-    {
-        $app = $this->getArchive();
-        $image = $app->dockerfile->image . ':' . $app->dockerfile->image_tag;
-        
-        if (empty($app->dockerfile->image)) {
-            return;
-        }
-
-        try {
-            $crane = new Crane($image);
-            $env = $crane->getEnvVars();
-            
-            $this->detectedRules = [];
-
-            // Erkennung basierend auf Umgebungsvariablen
-            if (isset($env['USE_GPIO']) || isset($env['GPIO_ENABLED'])) {
-                $this->detectedRules['gpio'] = true;
-            }
-            
-            if (isset($env['USE_AUDIO']) || isset($env['PULSE_SERVER'])) {
-                $this->detectedRules['audio'] = true;
-            }
-
-            // Erkennung basierend auf Labels (falls Crane das unterstützt/wir es aus config() holen)
-            $config = $crane->getCmd(); // Triggers config() call and caching
-            // Wir könnten auch direkt auf $crane->config() zugreifen, wenn wir mehr brauchen
-        } catch (\Exception $e) {
-            // Ignorieren, wenn Crane fehlschlägt
-        }
     }
 
     /**
@@ -75,90 +38,60 @@ class AppArmorTxt extends FileAbstract
         return $this->getArchive()->config->hasCustomAppArmorProfile();
     }
 
+    /**
+     * Grundprofil nach dem Vorbild von Dockers Standardprofil (docker-default): Programme, Dateien, Netzwerk und
+     * Signale sind erlaubt – der Converter kennt die Pfade eines fremden Images nicht, eine Positivliste brach schon
+     * beim Start (tini: exec /docker-entrypoint.sh Permission denied). Verboten bleibt, was eine normale App nicht
+     * braucht. Welche Capabilities sie bekommt, entscheidet Docker (privileged in config.yaml).
+     * Der Schutzgewinn gegenüber dem Standardprofil ist klein; die Sicherheitsbewertung steigt um 1.
+     */
     public function __toString(): string
     {
         $app = $this->getArchive();
         $config = $app->config;
-        
-        // Den Namen ersetzt der Supervisor beim Laden ohnehin durch den Slug der App (adjust_profile)
+
+        // Den Namen ersetzt der Supervisor beim Laden ohnehin durch den Slug der App (adjust_profile) – nur in dieser
+        // Zeile. Regeln mit "peer=<name>" wie in docker-default würden deshalb ins Leere zeigen
         $profileName = $app->slug;
 
         $rules = [
-            "  #include <abstractions/base>",
-            "  #include <abstractions/bash>",
-            "  #include <abstractions/nameservice>",
-            "",
-            "  /bin/** rmix,",
-            "  /usr/bin/** rmix,",
-            "  /usr/local/bin/** rmix,",
-            "  /opt/** rmix,",
-            "  /tmp/** rwk,",
-            "  /run/** r,",
-            "  /start.sh r,",
-            "  /run.sh r,",
-            "  /dev/stdout rw,",
-            "  /dev/stderr rw,",
-            "  /dev/fd/* r,",
-            "",
-            "  network inet stream,",
-            "  network inet6 stream,",
-            "  network inet dgram,",
-            "  network inet6 dgram,",
-            "  network unix,",
+            '  #include <abstractions/base>',
+            '',
+            '  network,',
+            '  capability,',
+            '  file,',
+            '  umount,',
+            '  signal,',
+            '  ptrace (read, readby),',
+            '',
+            '  deny @{PROC}/* w,',
+            '  deny @{PROC}/{[^1-9],[^1-9][^0-9],[^1-9s][^0-9y][^0-9s],[^1-9][^0-9][^0-9][^0-9/]*}/** w,',
+            '  deny @{PROC}/sys/[^k]** w,',
+            '  deny @{PROC}/sys/kernel/{?,??,[^s][^h][^m]**} w,',
+            '  deny @{PROC}/sysrq-trigger rwklx,',
+            '  deny @{PROC}/kcore rwklx,',
+            '  deny mount,',
         ];
-
-        // Kombiniere manuelle Config mit erkannter Logik
-        $useGpio = !empty($config->gpio) || ($this->detectedRules['gpio'] ?? false);
-        $useAudio = !empty($config->audio) || ($this->detectedRules['audio'] ?? false);
-        $useKernelModules = !empty($config->kernel_modules);
-
-        if ($useGpio) {
-            $rules[] = "  /sys/class/gpio/** rwk,";
-            $rules[] = "  capability sys_rawio,";
+        // GPIO, Device Tree, udev und Kernel-Module schreiben unter /sys
+        if (!($config->gpio || $config->devicetree || $config->udev || $config->kernel_modules)) {
+            array_push($rules,
+                '  deny /sys/[^f]*/** wklx,',
+                '  deny /sys/f[^s]*/** wklx,',
+                '  deny /sys/fs/[^c]*/** wklx,',
+                '  deny /sys/fs/c[^g]*/** wklx,',
+                '  deny /sys/fs/cg[^r]*/** wklx,',
+            );
         }
-
-        if ($useAudio) {
-            $rules[] = "  /dev/snd/* rwk,";
-        }
-        
-        if ($useKernelModules) {
-            $rules[] = "  capability sys_module,";
-            $rules[] = "  /lib/modules/** r,";
-        }
-
-        // Mappings hinzufügen (homeassistant_config, ssl, share, etc.)
-        // Das /data Verzeichnis ist immer vorhanden und beschreibbar
-        $rules[] = "";
-        $rules[] = "  /data/ rwk,";
-        $rules[] = "  /data/** rwk,";
-
-        if (!empty($config->map)) {
-            foreach ($config->getMapEntries() as $map) {
-                $type = $map['type'] ?? '';
-                if ($type === '') {
-                    continue;
-                }
-                $readOnly = $map['read_only'] ?? true;
-                $customPath = $map['path'] ?? null;
-
-                // Zielverzeichnis im Container bestimmen
-                $targetPath = $customPath ?: (Defaults::MAP_MOUNT_POINTS[$type] ?? '/' . $type);
-
-                $targetPath = rtrim($targetPath, '/');
-                $perms = $readOnly ? 'r' : 'rwk';
-
-                $rules[] = "  {$targetPath}/ {$perms},";
-                $rules[] = "  {$targetPath}/** {$perms},";
-            }
-        }
+        array_push($rules,
+            '  deny /sys/firmware/** rwklx,',
+            '  deny /sys/kernel/security/** rwklx,',
+        );
 
         $content = "#include <tunables/global>\n\n";
         $content .= "################################################################################\n";
-        $content .= "# EXPERIMENTAL: Custom AppArmor profile for Home Assistant Add-on\n";
-        $content .= "# Generated by HAOS Add-on Converter\n";
-        if ($this->getArchive()->metadataJson->quirks) {
-            $content .= "# Note: Quirks mode is enabled, providing broad filesystem and execution rights\n";
-        }
+        $content .= "# Custom AppArmor profile, generated by the HAOS App Converter.\n";
+        $content .= "# Based on Docker's default profile: the image's programs and files are allowed,\n";
+        $content .= "# writing to /proc/sys, mount, kcore, sysrq and firmware are denied.\n";
         $content .= "################################################################################\n\n";
         $content .= "profile {$profileName} flags=(attach_disconnected,mediate_deleted) {\n";
         $content .= implode("\n", $rules) . "\n";

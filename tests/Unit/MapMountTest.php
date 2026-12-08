@@ -11,45 +11,6 @@ use Tests\AppTestCase;
  */
 class MapMountTest extends AppTestCase
 {
-    public static function mountPoints(): array
-    {
-        return [
-            'homeassistant_config' => ['homeassistant_config', '/homeassistant'],
-            'addon_config'         => ['addon_config', '/config'],
-            'all_addon_configs'    => ['all_addon_configs', '/addon_configs'],
-            'addons'               => ['addons', '/addons'],
-            'legacy config'        => ['config', '/config'],
-            'ssl'                  => ['ssl', '/ssl'],
-            'share'                => ['share', '/share'],
-            'media'                => ['media', '/media'],
-            'backup'               => ['backup', '/backup'],
-        ];
-    }
-
-    #[DataProvider('mountPoints')]
-    public function testAppArmorAllowsDocumentedMountPoint(string $type, string $mountPoint): void
-    {
-        $app = self::createApp('apparmor_' . $type, [
-            'config.yaml' => "name: AppArmor\nmap:\n  - type: $type\n    read_only: true\n",
-        ]);
-
-        $profile = (string)$app->appArmorTxt;
-
-        $this->assertStringContainsString("  $mountPoint/ r,\n  $mountPoint/** r,", $profile);
-    }
-
-    public function testAppArmorUsesCustomPathAndWritePermission(): void
-    {
-        $app = self::createApp('apparmor_custom_path', [
-            'config.yaml' => "name: AppArmor\nmap:\n  - type: homeassistant_config\n    read_only: false\n    path: /ha\n",
-        ]);
-
-        $profile = (string)$app->appArmorTxt;
-
-        $this->assertStringContainsString("  /ha/ rwk,\n  /ha/** rwk,", $profile);
-        $this->assertStringNotContainsString('/homeassistant', $profile);
-    }
-
     public static function legacyEntries(): array
     {
         return [
@@ -123,29 +84,6 @@ class MapMountTest extends AppTestCase
             ['type' => 'share', 'read_only' => false],
             ['type' => 'ssl', 'read_only' => true],
         ], $app->config->map);
-    }
-
-    public function testAppArmorWithShortFormMappings(): void
-    {
-        $app = self::createApp('short_form_apparmor', [
-            'config.yaml' => "name: Short\nmap:\n  - share:rw\n  - ssl\n",
-        ]);
-
-        $profile = (string)$app->appArmorTxt;
-
-        $this->assertStringContainsString("  /share/ rwk,\n  /share/** rwk,", $profile);
-        $this->assertStringContainsString("  /ssl/ r,\n  /ssl/** r,", $profile);
-    }
-
-    public function testAppArmorNeverGrantsRootForEntriesWithoutType(): void
-    {
-        $app = self::createApp('apparmor_no_type', [
-            'config.yaml' => "name: NoType\nmap:\n  - read_only: false\n",
-        ]);
-
-        $profile = (string)$app->appArmorTxt;
-
-        $this->assertDoesNotMatchRegularExpression('#^\s+/\*?\*? (r|rwk),$#m', $profile);
     }
 
     public function testFormPayloadWithLegacyConfigIsStoredAsHomeassistantConfig(): void

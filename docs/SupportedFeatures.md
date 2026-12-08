@@ -117,7 +117,7 @@ How the converter handles mappings:
 - **Legacy `config`:** the old type `config` mounts the Home Assistant configuration at `/config`. The converter shows and saves it as `homeassistant_config` with `path: /config`, so the mount point does not change.
 - **Short form:** entries like `share:rw` or `ssl` (read-only) are understood and saved in the full form.
 - **Validation:** `path: /` and the same path used twice are rejected with a message; Home Assistant would skip the app.
-- **AppArmor:** a custom profile (switch *Custom AppArmor Profile*, kept as `apparmor_profile` in `metadata.json`) grants access to the mount points above (read-only `r`, read-write `rwk`). Only then the converter writes an `apparmor.txt`; without a custom profile it removes a leftover one, because the Supervisor loads that file as the app's profile whenever it exists and renames the profile to the app's slug.
+- **AppArmor:** a custom profile (switch *Custom AppArmor Profile*, kept as `apparmor_profile` in `metadata.json`) is written as `apparmor.txt`; without it the converter removes a leftover file, because the Supervisor loads that file as the app's profile whenever it exists and renames the profile to the app's slug. The profile follows Docker's default profile: the image's programs and files, network and signals are allowed (the converter does not know an image's paths – a list of allowed paths stopped images from starting), writing to `/proc/sys`, `mount`, `kcore`, `sysrq` and firmware are denied; with GPIO, device tree, udev or kernel modules `/sys` stays writable. Mount points need no rules: Docker mounts read-only folders read-only. The gain over the default profile is small; the security rating rises by 1.
 
 ## MCP server of an app
 

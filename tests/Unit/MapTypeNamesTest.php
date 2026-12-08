@@ -102,19 +102,6 @@ class MapTypeNamesTest extends AppTestCase
         ], $app->getData()['map']);
     }
 
-    public function testAppArmorUsesMountPointsOfNewNames(): void
-    {
-        $app = self::createApp('type_names_apparmor', [
-            'config.yaml' => "name: New Names\napparmor: profile\nmap:\n  - type: local_apps\n  - type: all_app_configs\n  - type: app_config\n",
-        ]);
-
-        $profile = (string)$app->appArmorTxt;
-
-        $this->assertStringContainsString("  /local_apps/ r,", $profile);
-        $this->assertStringContainsString("  /app_configs/ r,", $profile);
-        $this->assertStringContainsString("  /config/ r,", $profile);
-    }
-
     public function testSettingDefaultsToLegacyAndIsStoredInConverterJson(): void
     {
         $settings = ConverterSettingsJson::instance();

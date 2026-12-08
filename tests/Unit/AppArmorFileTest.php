@@ -89,4 +89,29 @@ class AppArmorFileTest extends AppTestCase
         $this->assertFileDoesNotExist($app->getAppDir() . '/apparmor.txt');
         $this->assertArrayNotHasKey('apparmor_profile', json_decode(file_get_contents($app->getAppDir() . '/metadata.json'), true));
     }
+
+    /**
+     * Grundprofil wie Dockers Standardprofil: Der Converter kennt die Pfade eines fremden Images nicht. Eine
+     * Positivliste ließ schon den Start scheitern (auf HAOS: tini "exec /docker-entrypoint.sh failed: Permission denied").
+     */
+    public function testProfileAllowsTheImageAndDeniesSystemAccess(): void
+    {
+        $app = self::createApp('apparmor_file_rules');
+        $app->update(['name' => 'Rules', 'image' => 'example/webapp', 'image_tag' => '1.2.3', 'apparmor_custom' => true])->save();
+        $profile = file_get_contents($app->getAppDir() . '/apparmor.txt');
+
+        foreach (['  file,', '  network,', '  signal,', '  deny mount,', '  deny @{PROC}/sysrq-trigger rwklx,', '  deny /sys/[^f]*/** wklx,'] as $rule) {
+            $this->assertStringContainsString($rule . "\n", $profile);
+        }
+        $this->assertSame(1, preg_match_all('/^profile /m', $profile), 'exactly one top-level profile');
+        $this->assertStringNotContainsString('peer=', $profile, 'the Supervisor renames only the profile line');
+    }
+
+    public function testGpioKeepsWriteAccessToSys(): void
+    {
+        $app = self::createApp('apparmor_file_gpio');
+        $app->update(['name' => 'GPIO', 'image' => 'example/webapp', 'image_tag' => '1.2.3', 'apparmor_custom' => true, 'gpio' => true])->save();
+
+        $this->assertStringNotContainsString('deny /sys/[^f]*/** wklx,', file_get_contents($app->getAppDir() . '/apparmor.txt'));
+    }
 }
