@@ -401,17 +401,6 @@ document.addEventListener('DOMContentLoaded', () => {
         syncHassioRole();
     }
 
-    // Init Custom AppArmor UI (toggle name input visibility)
-    const apparmorCustom = document.getElementById('apparmor_custom');
-    const apparmorNameContainer = document.getElementById('apparmor_name_container');
-    if (apparmorCustom && apparmorNameContainer) {
-        const toggle = () => {
-            apparmorNameContainer.style.display = apparmorCustom.checked ? 'block' : 'none';
-        };
-        apparmorCustom.addEventListener('change', toggle);
-        toggle();
-    }
-
     const mcpEnabled = document.getElementById('mcp_enabled');
     if (mcpEnabled) {
         mcpEnabled.addEventListener('change', syncMcp);

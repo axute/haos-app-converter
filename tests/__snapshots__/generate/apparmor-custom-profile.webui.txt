@@ -1,10 +1,9 @@
 {
-    "apparmor": "apparmor_fallback",
     "arch": [
         "amd64"
     ],
     "boot": "auto",
-    "description": "Profile name falls back to the slug",
+    "description": "Own AppArmor profile, apparmor stays boolean",
     "environment": {
         "HAOS_CONVERTER_BASHIO_VERSION": "0.17.5"
     },
@@ -26,6 +25,7 @@
     "icon_file": null,
     "has_local_icon": false,
     "allow_user_env": false,
+    "apparmor_profile": true,
     "auto_update": false,
     "bashio_version": null,
     "detected_pm": "unknown",

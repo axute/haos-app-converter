@@ -51,7 +51,9 @@ class AppFormTest extends AppTestCase
             ['folder' => 'addon_config', 'mode' => 'rw', 'path' => '/x'],
         ], $form['map']);
         $this->assertSame(['NET_ADMIN'], $form['privileged'], 'only privileges the form offers');
-        $this->assertSame([true, true, 'my_profile'], [$form['apparmor'], $form['apparmor_custom'], $form['apparmor_name']]);
+        $this->assertSame([true, true], [$form['apparmor'], $form['apparmor_custom']], 'a profile name of older versions counts as own profile');
+        $this->assertTrue(AppForm::fromApp('flag', ['apparmor_profile' => true])['apparmor_custom']);
+        $this->assertFalse(AppForm::fromApp('off', ['apparmor_profile' => true, 'apparmor' => false])['apparmor_custom'], 'AppArmor off wins');
         $this->assertSame('cold', $form['backup']);
         $this->assertSame([true, 8099], [$form['ingress'], $form['ingress_port']]);
         $this->assertSame([true, 5678, '/mcp', 'TOKEN'], [$form['mcp_enabled'], $form['mcp_port'], $form['mcp_path'], $form['mcp_token_var']]);

@@ -71,6 +71,12 @@ class App implements ArchiveAwareInterface
         $this->appArmorTxt = new AppArmorTxt($this);
         $this->runSh = new RunSh($this);
         $this->startSh = new StartSh($this);
+
+        // Frühere Converter-Versionen schrieben einen Profilnamen in "apparmor" – für den Supervisor ungültig, die App
+        // verschwindet. Beim nächsten Speichern: eigenes Profil in metadata.json, "apparmor" fällt weg
+        if (is_string($this->config->apparmor) && $this->config->apparmor !== '') {
+            $this->metadataJson->apparmor_profile = true;
+        }
     }
     public static function list(): array
     {

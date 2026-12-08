@@ -2,6 +2,7 @@
 
 namespace App\File\App;
 
+use App\App;
 use App\File\App\Defaults\ConfigYaml as Defaults;
 use App\File\FileAbstract;
 use App\File\Repository\ConverterSettingsJson;
@@ -246,17 +247,12 @@ abstract class Config extends FileAbstract
                 $this->addOption('env_vars', [], ['str']);
             }
         }
-        // AppArmor: Custom profile name vs. boolean flag
-        if ($webform->isNotEmpty('apparmor_custom') && $webform->apparmor_custom === true) {
-            $profileName = ($webform->apparmor_name ?? null);
-            if (is_string($profileName) && $profileName !== '') {
-                $this->apparmor = $profileName;
-            } else {
-                // Fallback auf Slug, wenn kein Name angegeben wurde
-                $this->apparmor = $this->getArchive()->slug;
-            }
+        // apparmor ist in Home Assistant nur true/false (Supervisor: vol.Boolean). Ein eigenes Profil ist allein die
+        // apparmor.txt im App-Ordner (AppArmorTxt); ob eins gewünscht ist, steht in metadata.json (apparmor_profile)
+        if ($webform->apparmor_custom === true) {
+            $this->apparmor = null;
         } else {
-            // Standard-Checkbox steuert booleschen Wert; ohne Angabe gilt wie in Home Assistant true
+            // Standard-Checkbox; ohne Angabe gilt wie in Home Assistant true
             $webform->setIfDefined($this, 'apparmor', true);
         }
 
@@ -265,6 +261,22 @@ abstract class Config extends FileAbstract
             $webform->setIfDefined($this, $featureFlag);
         }
         return $this->saveFileContent();
+    }
+
+    /**
+     * Eigenes AppArmor-Profil gewünscht? Steht in metadata.json (apparmor_profile); ein Profilname in "apparmor" stammt
+     * aus früheren Converter-Versionen und zählt ebenfalls.
+     */
+    public function hasCustomAppArmorProfile(): bool
+    {
+        if ($this->apparmor === false) {
+            return false;
+        }
+        if (is_string($this->apparmor) && $this->apparmor !== '') {
+            return true;
+        }
+        $app = $this->getArchive();
+        return $app instanceof App && isset($app->metadataJson) && $app->metadataJson->apparmor_profile === true;
     }
 
     /**
@@ -421,7 +433,9 @@ abstract class Config extends FileAbstract
         }
         // apparmor: true ist der Standard von Home Assistant und wird weggelassen. false muss stehen bleiben,
         // sonst wäre AppArmor trotz ausgeschaltetem Schalter an
-        if ($this->apparmor === true || $this->apparmor === null || $this->apparmor === '') {
+        // Nur false bleibt stehen. Ein Profilname (frühere Converter-Versionen) macht die config.yaml für den Supervisor
+        // ungültig – das eigene Profil steht in metadata.json
+        if ($this->apparmor !== false) {
             unset($this->apparmor);
         }
         foreach (Defaults::_POSSIBLE_FEATURE_FLAGS as $featureFlag) {
@@ -483,10 +497,10 @@ abstract class Config extends FileAbstract
         $rating = Defaults::SECURITY_RATING_BASE;
 
         // Eigenes AppArmor-Profil +1 (zählt in HA erst nach der Installation), apparmor: false -1
-        if (is_string($this->apparmor)) {
-            $rating += 1;
-        } else if ($this->apparmor === false) {
+        if ($this->apparmor === false) {
             $rating -= 1;
+        } else if ($this->hasCustomAppArmorProfile()) {
+            $rating += 1;
         }
 
         // Nur einer der drei Boni zählt, in dieser Reihenfolge

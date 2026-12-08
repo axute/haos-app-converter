@@ -412,30 +412,11 @@ export async function editApp(slug, easyMDE, startupScriptEditor, toggleEditable
     if (hassioRoleSelect) hassioRoleSelect.value = app.hassio_role || 'default';
     syncHassioRole();
 
-    // Initialize Custom AppArmor UI
+    // Eigenes Profil: apparmor_profile in metadata.json (frühere Versionen: Profilname in apparmor)
     const apparmorCustom = document.getElementById('apparmor_custom');
-    const apparmorNameContainer = document.getElementById('apparmor_name_container');
-    const apparmorNameInput = document.getElementById('apparmor_name');
-    if (apparmorCustom && apparmorNameContainer && apparmorNameInput) {
-        // If app.apparmor is a string, enable custom mode and set the name
-        if (typeof app.apparmor === 'string' && app.apparmor) {
-            apparmorCustom.checked = true;
-            apparmorNameContainer.style.display = 'block';
-            apparmorNameInput.value = app.apparmor;
-            // Also ensure the general apparmor toggle is true for clarity
-            const apparmorToggle = document.getElementById('apparmor');
-            if (apparmorToggle) apparmorToggle.checked = true;
-        } else {
-            apparmorCustom.checked = false;
-            apparmorNameContainer.style.display = 'none';
-            apparmorNameInput.value = '';
-        }
-        apparmorCustom.addEventListener('change', () => {
-            apparmorNameContainer.style.display = apparmorCustom.checked ? 'block' : 'none';
-            if (!apparmorCustom.checked) {
-                apparmorNameInput.value = '';
-            }
-        });
+    if (apparmorCustom) {
+        apparmorCustom.checked = app.apparmor !== false
+            && (app.apparmor_profile === true || (typeof app.apparmor === 'string' && app.apparmor !== ''));
     }
 
     if (app.privileged && Array.isArray(app.privileged)) {
@@ -684,7 +665,6 @@ export async function handleConverterSubmit(easyMDE, startupScriptEditor) {
         journald: document.getElementById('journald').checked,
         apparmor: document.getElementById('apparmor').checked,
         apparmor_custom: document.getElementById('apparmor_custom') ? document.getElementById('apparmor_custom').checked : false,
-        apparmor_name: document.getElementById('apparmor_name') ? document.getElementById('apparmor_name').value : null,
         mcp_enabled: document.getElementById('mcp_enabled') ? document.getElementById('mcp_enabled').checked : false,
         mcp_port: document.getElementById('mcp_port') && document.getElementById('mcp_port').value !== '' ? parseInt(document.getElementById('mcp_port').value) : null,
         mcp_path: document.getElementById('mcp_path') ? document.getElementById('mcp_path').value : '',

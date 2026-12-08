@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Yaml\Yaml;
 use Tests\AppTestCase;
 
 /**
@@ -35,9 +36,12 @@ class AppArmorFileTest extends AppTestCase
     {
         $app = self::createApp('apparmor_file_custom');
 
-        $app->update(['name' => 'Profile', 'image' => 'example/webapp', 'image_tag' => '1.2.3', 'apparmor_custom' => true, 'apparmor_name' => 'my_profile'])->save();
+        $app->update(['name' => 'Profile', 'image' => 'example/webapp', 'image_tag' => '1.2.3', 'apparmor_custom' => true])->save();
 
-        $this->assertStringContainsString('profile my_profile ', file_get_contents($app->getAppDir() . '/apparmor.txt'));
+        // Den Namen ersetzt der Supervisor ohnehin durch den Slug der App
+        $this->assertStringContainsString('profile apparmor_file_custom ', file_get_contents($app->getAppDir() . '/apparmor.txt'));
+        $this->assertArrayNotHasKey('apparmor', Yaml::parseFile($app->getAppDir() . '/config.yaml'));
+        $this->assertTrue(json_decode(file_get_contents($app->getAppDir() . '/metadata.json'), true)['apparmor_profile']);
     }
 
     /**
@@ -56,7 +60,11 @@ class AppArmorFileTest extends AppTestCase
         $this->assertFileDoesNotExist($app->getAppDir() . '/apparmor.txt');
     }
 
-    public function testCustomProfileIsKeptWhenSaving(): void
+    /**
+     * Frühere Versionen schrieben "apparmor: <name>" – der Supervisor verwirft die App dann. Einmal speichern repariert
+     * sie: eigenes Profil bleibt, "apparmor" fällt weg.
+     */
+    public function testProfileNameFromOlderVersionsIsRepairedWhenSaving(): void
     {
         $app = self::createApp('apparmor_file_keep', [
             'config.yaml' => "name: Keep\nversion: 1.0.0\narch: [amd64]\napparmor: keep_profile\n",
@@ -65,6 +73,20 @@ class AppArmorFileTest extends AppTestCase
 
         $app->save();
 
-        $this->assertStringContainsString('profile keep_profile ', file_get_contents($app->getAppDir() . '/apparmor.txt'));
+        $this->assertStringContainsString('profile apparmor_file_keep ', file_get_contents($app->getAppDir() . '/apparmor.txt'));
+        $this->assertArrayNotHasKey('apparmor', Yaml::parseFile($app->getAppDir() . '/config.yaml'));
+        $this->assertTrue(json_decode(file_get_contents($app->getAppDir() . '/metadata.json'), true)['apparmor_profile']);
+    }
+
+    public function testSwitchingTheProfileOffRemovesFileAndFlag(): void
+    {
+        $app = self::createApp('apparmor_file_off');
+        $base = ['name' => 'Off', 'image' => 'example/webapp', 'image_tag' => '1.2.3'];
+        $app->update($base + ['apparmor_custom' => true])->save();
+
+        $app->update($base + ['apparmor_custom' => false])->save();
+
+        $this->assertFileDoesNotExist($app->getAppDir() . '/apparmor.txt');
+        $this->assertArrayNotHasKey('apparmor_profile', json_decode(file_get_contents($app->getAppDir() . '/metadata.json'), true));
     }
 }

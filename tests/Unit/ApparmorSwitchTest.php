@@ -43,11 +43,15 @@ class ApparmorSwitchTest extends AppTestCase
         $this->assertArrayNotHasKey('apparmor', $config);
     }
 
-    public function testCustomProfileWritesItsName(): void
+    /**
+     * Der Supervisor kennt apparmor nur als true/false (vol.Boolean) – ein Profilname machte die App ungültig.
+     * Das eigene Profil ist die apparmor.txt, gemerkt als apparmor_profile in metadata.json.
+     */
+    public function testCustomProfileKeepsApparmorBoolean(): void
     {
-        [$config, $rating] = self::save(['apparmor' => true, 'apparmor_custom' => true, 'apparmor_name' => 'my_profile']);
+        [$config, $rating] = self::save(['apparmor' => true, 'apparmor_custom' => true]);
 
-        $this->assertSame('my_profile', $config['apparmor']);
+        $this->assertArrayNotHasKey('apparmor', $config);
         $this->assertSame(8, $rating);
     }
 

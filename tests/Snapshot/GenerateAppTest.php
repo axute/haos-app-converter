@@ -100,16 +100,14 @@ class GenerateAppTest extends AppTestCase
                 'version_fixation' => true,
                 'auto_update'      => true,
                 'apparmor_custom'  => true,
-                'apparmor_name'    => 'my_profile',
                 'audio'            => true,
                 'kernel_modules'   => true,
             ]],
-            'apparmor-custom-without-name' => [[
+            'apparmor-custom-profile' => [[
                 'name'            => 'Apparmor Fallback',
-                'description'     => 'Profile name falls back to the slug',
+                'description'     => 'Own AppArmor profile, apparmor stays boolean',
                 'image'           => 'example/plain',
                 'apparmor_custom' => true,
-                'apparmor_name'   => '',
                 'hassio_role'     => 'manager',
             ]],
         ];

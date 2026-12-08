@@ -1,5 +1,4 @@
 {
-    "apparmor": "my_profile",
     "arch": [
         "amd64",
         "aarch64"
@@ -29,6 +28,7 @@
     "icon_file": null,
     "has_local_icon": false,
     "allow_user_env": false,
+    "apparmor_profile": true,
     "auto_update": true,
     "bashio_version": null,
     "detected_pm": "unknown",

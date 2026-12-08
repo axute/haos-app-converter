@@ -19,6 +19,7 @@ use App\Tools\Webform;
  * @property ?bool $quirks
  * @property ?bool $version_fixation
  * @property mixed $allow_user_env
+ * @property ?bool $apparmor_profile eigenes AppArmor-Profil (apparmor.txt) gewünscht
  * @property array $security_rating
  */
 class MetadataJson extends FileAbstract
@@ -53,6 +54,14 @@ class MetadataJson extends FileAbstract
             $this->detected_pm = $webform->detectedPm();
         }
         $webform->setIfDefined($this, 'allow_user_env', false);
+        if (isset($webform->apparmor_custom)) {
+            // Nur gespeichert, wenn eingeschaltet – sonst fehlt der Key wie bisher
+            if ($webform->apparmor_custom === true && $webform->apparmor !== false) {
+                $this->apparmor_profile = true;
+            } else {
+                unset($this->data['apparmor_profile']);
+            }
+        }
         $webform->setIfDefined($this, 'bashio_version');
         $webform->setIfDefined($this, 'version_fixation', false);
         $webform->setIfNotEmpty($this, 'auto_update', false);

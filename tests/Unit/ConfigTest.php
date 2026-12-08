@@ -167,15 +167,16 @@ class ConfigTest extends AppTestCase
         $this->assertSame(['apparmor' => false, 'gpio' => true, 'name' => 'App'], $config->jsonSerialize());
     }
 
-    public function testApparmorDefaultIsLeftOutButProfileNameKept(): void
+    public function testOnlyApparmorFalseIsWritten(): void
     {
         $config = self::newConfig();
         $config->setData(['name' => 'App', 'apparmor' => true]);
         $this->assertArrayNotHasKey('apparmor', $config->jsonSerialize());
 
+        // Ein Profilname (frühere Converter-Versionen) ist für den Supervisor ungültig
         $config = self::newConfig();
         $config->setData(['name' => 'App', 'apparmor' => 'my_profile']);
-        $this->assertSame('my_profile', $config->jsonSerialize()['apparmor']);
+        $this->assertArrayNotHasKey('apparmor', $config->jsonSerialize());
     }
 
     public function testSetVersionFromTag(): void

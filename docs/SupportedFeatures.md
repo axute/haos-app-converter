@@ -53,7 +53,7 @@ Reference: [Home Assistant app configuration](https://contributors.home-assistan
 | `docker_api` | bool | `false` | Allow read-only access to the Docker API for the app. Works only for not protected apps. | ✅ UI + Generator (Feature Flag) |
 | `privileged` | list | | Privilege for access to hardware/system. Available access: `BPF`, `CHECKPOINT_RESTORE`, `DAC_READ_SEARCH`, `IPC_LOCK`, `NET_ADMIN`, `NET_RAW`, `PERFMON`, `SYS_ADMIN`, `SYS_MODULE`, `SYS_NICE`, `SYS_PTRACE`, `SYS_RAWIO`, `SYS_RESOURCE` or `SYS_TIME`. | ✅ UI + Generator (Feature Flag) |
 | `full_access` | bool | `false` | Give full access to hardware like the privileged mode in Docker. Works only for not protected apps. Consider using other app options instead of this, like `devices`. If you enable this option, don't add `devices`, `uart`, `usb` or `gpio` as this is not needed. | ✅ UI + Generator (Feature Flag) |
-| `apparmor` | bool/string | `true` | Enable or disable AppArmor support. If it is enabled, you can also use custom profiles with the name of the profile. | ✅ UI + Generator (switch on by default; off writes `apparmor: false`, on leaves the key out; a custom profile writes its name) |
+| `apparmor` | bool | `true` | Enable or disable AppArmor support. A custom profile is the file `apparmor.txt` in the app folder. | ✅ UI + Generator (switch on by default; off writes `apparmor: false`, on leaves the key out). The Supervisor accepts only true/false (`vol.Boolean`); older converter versions wrote a profile name, which made the app invalid – saving the app repairs it |
 | `map` | list | | List of Home Assistant directory types to bind mount into your container. Each entry has a `type`, optionally `read_only` (default `true`) and `path` (the mount point in the container). If used, the path must not be empty, not `/` and not the same as the path of another entry. The `data` directory is always mounted read and write. See [Folder mappings](#folder-mappings-map) below. | ✅ UI + Generator |
 | `environment` | dict | | A dictionary of environment variables to run the app with. | ✅ UI + Generator |
 | `audio` | bool | `false` | Mark this app to use the internal audio system. We map a working PulseAudio setup into the container. If your application does not support PulseAudio, you may need to install: Alpine Linux `alsa-plugins-pulse` or Debian/Ubuntu `libasound2-plugins`. | ✅ UI + Generator (Feature Flag) |
@@ -117,7 +117,7 @@ How the converter handles mappings:
 - **Legacy `config`:** the old type `config` mounts the Home Assistant configuration at `/config`. The converter shows and saves it as `homeassistant_config` with `path: /config`, so the mount point does not change.
 - **Short form:** entries like `share:rw` or `ssl` (read-only) are understood and saved in the full form.
 - **Validation:** `path: /` and the same path used twice are rejected with a message; Home Assistant would skip the app.
-- **AppArmor:** a custom profile (`apparmor: <name>`) grants access to the mount points above (read-only `r`, read-write `rwk`). Only then the converter writes an `apparmor.txt`; without a custom profile it removes a leftover one, because the Supervisor loads that file as the app's profile.
+- **AppArmor:** a custom profile (switch *Custom AppArmor Profile*, kept as `apparmor_profile` in `metadata.json`) grants access to the mount points above (read-only `r`, read-write `rwk`). Only then the converter writes an `apparmor.txt`; without a custom profile it removes a leftover one, because the Supervisor loads that file as the app's profile whenever it exists and renames the profile to the app's slug.
 
 ## MCP server of an app
 
@@ -131,7 +131,7 @@ The app list shows the rating Home Assistant will show, computed like the Superv
 
 | Condition | Change |
 | --- | --- |
-| Custom AppArmor profile (`apparmor: <name>`) | +1 (in Home Assistant only after installation) |
+| Custom AppArmor profile (`apparmor.txt`) | +1 (in Home Assistant only after installation) |
 | `apparmor: false` | -1 |
 | `ingress: true` | +2 |
 | No ingress, no host network and no mapped host port (`null` does not count) | +2 |

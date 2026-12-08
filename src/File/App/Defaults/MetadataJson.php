@@ -7,6 +7,7 @@ class MetadataJson
     public const array ALLOWED_KEYS = [
         'auto_update',
         'allow_user_env',
+        'apparmor_profile',
         'bashio_version',
         'detected_pm',
         'has_startup_script',

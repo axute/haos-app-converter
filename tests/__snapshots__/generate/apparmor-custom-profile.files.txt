@@ -37,11 +37,10 @@ profile apparmor_fallback flags=(attach_disconnected,mediate_deleted) {
 }
 
 ===== config.yaml =====
-apparmor: apparmor_fallback
 arch:
   - amd64
 boot: auto
-description: 'Profile name falls back to the slug'
+description: 'Own AppArmor profile, apparmor stays boolean'
 environment:
   HAOS_CONVERTER_BASHIO_VERSION: 0.17.5
 name: 'Apparmor Fallback'
@@ -52,6 +51,7 @@ version: 1.0.0
 ===== metadata.json =====
 {
     "allow_user_env": false,
+    "apparmor_profile": true,
     "auto_update": false,
     "bashio_version": null,
     "detected_pm": "unknown",

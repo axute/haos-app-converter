@@ -37,7 +37,7 @@ final class AppForm
     {
         [$webuiPort, $webuiProtocol, $webuiPath] = self::webui($app['webui'] ?? null);
         $apparmor = $app['apparmor'] ?? null;
-        $customProfile = is_string($apparmor) && $apparmor !== '';
+        $customProfile = $apparmor !== false && (($app['apparmor_profile'] ?? false) === true || (is_string($apparmor) && $apparmor !== ''));
         $mcp = $app['mcp'] ?? [];
 
         $data = [
@@ -85,7 +85,6 @@ final class AppForm
             // Ohne apparmor-Key ist AppArmor an; aus nur bei false, ein eigener Profilname zählt als an
             'apparmor'        => $apparmor !== false,
             'apparmor_custom' => $customProfile,
-            'apparmor_name'   => $customProfile ? $apparmor : '',
             'mcp_enabled'     => ($mcp['enabled'] ?? false) === true,
             'mcp_port'        => self::intOrNull($mcp['port'] ?? null),
             'mcp_path'        => $mcp['path'] ?? '',

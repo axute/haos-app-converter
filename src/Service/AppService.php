@@ -72,7 +72,7 @@ final class AppService
      * eintragen und wie die Oberfläche speichern. Neben UPDATABLE_FIELDS:
      * ports ({"8080/tcp": 8080}), environment (feste Variablen, ersetzt alle festen), ingress_port (null schaltet
      * Ingress aus), webui_port, map ([{type, read_only, path}]), features ({host_network: true, …}), privileged ([…]),
-     * apparmor (true/false).
+     * apparmor (true/false), apparmor_profile (eigenes Profil aus apparmor.txt).
      *
      * @param array<string, mixed> $changes
      */
@@ -107,7 +107,8 @@ final class AppService
                 ], (array)$value),
                 $key === 'features'     => $form = self::applyFeatures($form, (array)$value),
                 $key === 'privileged'   => $form['privileged'] = array_values((array)$value),
-                $key === 'apparmor'     => [$form['apparmor'], $form['apparmor_custom'], $form['apparmor_name']] = [(bool)$value, false, ''],
+                $key === 'apparmor'     => [$form['apparmor'], $form['apparmor_custom']] = [(bool)$value, false],
+                $key === 'apparmor_profile' => [$form['apparmor'], $form['apparmor_custom']] = $value ? [true, true] : [$form['apparmor'], false],
                 default                 => throw new InvalidArgumentException("Unknown setting '$key'"),
             };
         }

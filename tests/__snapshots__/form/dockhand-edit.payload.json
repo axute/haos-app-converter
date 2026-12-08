@@ -79,7 +79,6 @@
     "journald": false,
     "apparmor": true,
     "apparmor_custom": false,
-    "apparmor_name": "",
     "mcp_enabled": false,
     "mcp_port": null,
     "mcp_path": "",

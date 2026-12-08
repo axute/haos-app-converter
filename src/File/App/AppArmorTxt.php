@@ -56,7 +56,7 @@ class AppArmorTxt extends FileAbstract
     }
 
     /**
-     * Nur mit eigenem Profil (apparmor: <name>) gibt es eine apparmor.txt. Liegt die Datei im App-Ordner, lädt der
+     * Nur mit eigenem Profil (metadata.json: apparmor_profile) gibt es eine apparmor.txt. Liegt die Datei im App-Ordner, lädt der
      * Supervisor sie als Profil der App – ohne eigenes Profil soll das Standardprofil von Home Assistant gelten.
      * Eine übrig gebliebene Datei wird deshalb entfernt.
      */
@@ -72,8 +72,7 @@ class AppArmorTxt extends FileAbstract
 
     public function hasCustomProfile(): bool
     {
-        $apparmor = $this->getArchive()->config->apparmor;
-        return is_string($apparmor) && $apparmor !== '';
+        return $this->getArchive()->config->hasCustomAppArmorProfile();
     }
 
     public function __toString(): string
@@ -81,8 +80,8 @@ class AppArmorTxt extends FileAbstract
         $app = $this->getArchive();
         $config = $app->config;
         
-        // Bestimme den Profilnamen aus der config.yaml (Fallback auf den Slug)
-        $profileName = is_string($config->apparmor) ? $config->apparmor : $app->slug;
+        // Den Namen ersetzt der Supervisor beim Laden ohnehin durch den Slug der App (adjust_profile)
+        $profileName = $app->slug;
 
         $rules = [
             "  #include <abstractions/base>",
